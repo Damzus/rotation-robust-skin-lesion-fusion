@@ -1,0 +1,46 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandJob.schema.json
+
+experiment_name: paper2-external-finetune
+display_name: eval-isic2019-ft-heldout-test
+
+# Standalone held-out TEST evaluation of the domain-adapted (ISIC-fine-tuned) checkpoint.
+# Run separately from the fine-tune job so it gets its own MLflow run (the combined job's
+# second train.py invocation crashed re-logging params into the shared run). eval-only needs
+# both train/ and val/ to exist, so both are symlinked to the ISIC test split; num_classes is
+# inferred from it (7, matching the checkpoint head). STN stays ON (matches the checkpoint).
+command: >-
+  pip install --force-reinstall "torch==2.5.1" "torchvision==0.20.1" --index-url https://download.pytorch.org/whl/cu124 &&
+  pip install azureml-mlflow scikit-learn matplotlib tensorboard &&
+  mkdir -p /tmp/evalroot &&
+  ln -s ${{inputs.data}}/test /tmp/evalroot/train &&
+  ln -s ${{inputs.data}}/test /tmp/evalroot/val &&
+  python scripts/train.py --eval-only --seed 1
+  --best-model-path ${{inputs.ckpt}}/best_model.pth
+  --data-dir /tmp/evalroot 2>&1 | tee ${{outputs.out}}/isic_ft_test_eval.txt &&
+  cp runs/skin_lesion_exp_rotation_seed1_rotation_results.json ${{outputs.out}}/isic_ft_test_rotation.json || true
+
+code: ..
+
+environment: azureml:skin-lesion-env:1
+
+compute: azureml:skin-lesion-a100
+
+inputs:
+  data:
+    type: uri_folder
+    path: azureml://datastores/workspaceblobstore/paths/external/isic2019_ext_split/
+  ckpt:
+    type: uri_folder
+    path: azureml://datastores/workspaceblobstore/paths/external/isic2019_ft_seed1/
+
+outputs:
+  out:
+    type: uri_folder
+    mode: rw_mount
+    path: azureml://datastores/workspaceblobstore/paths/external/isic2019_ft_seed1_testeval/
+
+environment_variables:
+  PYTHONPATH: "."
+
+resources:
+  instance_count: 1

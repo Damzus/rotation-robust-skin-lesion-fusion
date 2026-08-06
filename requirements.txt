@@ -1,0 +1,28 @@
+# Core deep learning stack.
+# Reported runs pinned torch==2.5.1 / torchvision==0.20.1 on CUDA 12.4 wheels —
+# see docs/REPRODUCE.md for the exact install command.
+torch>=2.0.0
+torchvision>=0.15.0
+transformers>=4.36.0
+efficientnet_pytorch>=0.7.1
+
+# Numerics, metrics and data handling
+numpy>=1.23.0
+pandas>=1.5.0
+scipy>=1.9.0
+scikit-learn>=1.0.0
+
+# Imaging
+Pillow>=8.0.0
+opencv-python>=4.5.5
+
+# Plotting and logging
+matplotlib>=3.5.0
+seaborn>=0.12.0
+tensorboard>=2.10.0
+tqdm>=4.60.0
+
+# Optional — only needed to submit jobs to Azure ML (scripts/submit_*.py).
+# Training and evaluation run without these; train.py falls back to a no-op
+# logger when mlflow is absent.
+#   pip install azure-ai-ml azure-identity mlflow

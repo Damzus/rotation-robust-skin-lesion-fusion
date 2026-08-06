@@ -1,0 +1,31 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandJob.schema.json
+
+experiment_name: paper2-external-prep
+display_name: split-isic2019-ext-train-val-test
+
+command: >-
+  python scripts/split_imagefolder.py
+  --src ${{inputs.data}}
+  --out ${{outputs.out}}
+  --ratios 0.7 0.15 0.15
+  --seed 1
+
+code: ..
+
+environment: azureml:skin-lesion-env:1
+
+compute: azureml:skin-lesion-a100
+
+inputs:
+  data:
+    type: uri_folder
+    path: azureml:isic2019-ext-data@latest
+
+outputs:
+  out:
+    type: uri_folder
+    mode: rw_mount
+    path: azureml://datastores/workspaceblobstore/paths/external/isic2019_ext_split/
+
+environment_variables:
+  PYTHONPATH: "."

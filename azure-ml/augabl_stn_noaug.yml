@@ -1,0 +1,45 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandJob.schema.json
+
+experiment_name: paper2-aug-isolation
+display_name: augabl-stn-augOFF-seed1
+
+# Augmentation-isolation 2x2 (STN on/off x rotation-augmentation on/off) on the identical
+# HAM10000 80/20 split, seed=1, same recipe (100 ep, label smoothing 0.025, no MixUp/erasing).
+# Separates the rotation robustness contributed by the STN from that contributed by rotation
+# augmentation. Built-in final eval reports validation accuracy and the 24-angle RRD curve.
+command: >-
+  pip install --force-reinstall "torch==2.5.1" "torchvision==0.20.1" --index-url https://download.pytorch.org/whl/cu124 &&
+  pip install azureml-mlflow scikit-learn matplotlib tensorboard seaborn &&
+  python scripts/train.py
+  --seed 1
+  --epochs 100
+  --label-smoothing 0.025
+  --mixup-alpha 0.0
+  --random-erasing-p 0.0
+  --model-mode fusion-stn
+  --no-geo-aug
+  --best-model-path ${{outputs.out}}/best_model.pth
+  --data-dir ${{inputs.data}}
+
+code: ..
+
+environment: azureml:skin-lesion-env:1
+
+compute: azureml:skin-lesion-a100
+
+inputs:
+  data:
+    type: uri_folder
+    path: azureml:ham10000-data@latest
+
+outputs:
+  out:
+    type: uri_folder
+    mode: rw_mount
+    path: azureml://datastores/workspaceblobstore/paths/checkpoints/augabl_stn_noaug/
+
+environment_variables:
+  PYTHONPATH: "."
+
+resources:
+  instance_count: 1

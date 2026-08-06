@@ -1,0 +1,45 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandJob.schema.json
+
+experiment_name: paper2-dense-rotation
+display_name: dense-continuous-rotation-seed1
+
+# Dense/continuous rotation-robustness sweep of the reported seed=1 model: every 5 degrees
+# (72 fixed angles) plus 100 random continuous angles in [0,360), to answer the concern that a
+# 24-angle grid may not capture continuous rotation. Produces an accuracy-vs-rotation curve and a
+# rotation_results.json; both are copied to the job output for the manuscript figure.
+command: >-
+  pip install --force-reinstall "torch==2.5.1" "torchvision==0.20.1" --index-url https://download.pytorch.org/whl/cu124 &&
+  pip install azureml-mlflow scikit-learn matplotlib tensorboard seaborn &&
+  python scripts/train.py --eval-only --seed 1
+  --best-model-path ${{inputs.ckpt}}/best_model.pth
+  --data-dir ${{inputs.data}}
+  --rotation-step 5
+  --rotation-random 100 2>&1 | tee ${{outputs.out}}/dense_eval_log.txt &&
+  cp runs/skin_lesion_exp_rotation_seed1_accuracy_vs_rotation.png ${{outputs.out}}/dense_rotation_curve.png &&
+  cp runs/skin_lesion_exp_rotation_seed1_rotation_results.json ${{outputs.out}}/dense_rotation_results.json || true
+
+code: ..
+
+environment: azureml:skin-lesion-env:1
+
+compute: azureml:skin-lesion-a100
+
+inputs:
+  data:
+    type: uri_folder
+    path: azureml:ham10000-data@latest
+  ckpt:
+    type: uri_folder
+    path: azureml://datastores/workspaceblobstore/paths/checkpoints/seed1/
+
+outputs:
+  out:
+    type: uri_folder
+    mode: rw_mount
+    path: azureml://datastores/workspaceblobstore/paths/external/dense_rotation_seed1/
+
+environment_variables:
+  PYTHONPATH: "."
+
+resources:
+  instance_count: 1

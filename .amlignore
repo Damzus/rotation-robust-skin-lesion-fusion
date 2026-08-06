@@ -1,0 +1,40 @@
+# TensorBoard logs
+runs/
+scripts/runs/
+
+# Model checkpoints
+checkpoints/
+scripts/checkpoints/
+*.pth
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Virtual environments
+.venv/
+.venv311/
+venv/
+env/
+
+# Git
+.git/
+
+# IDE
+.vscode/
+.idea/
+
+# Markdown docs (not needed at runtime)
+*.md
+
+# Data (uploaded separately as AzureML dataset)
+data/
+
+# Local outputs and plots
+*.png
+outputs/
+
+# Notebooks and scratch
+*.ipynb
+Predict/

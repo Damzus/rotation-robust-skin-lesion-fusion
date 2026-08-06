@@ -1,0 +1,33 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandJob.schema.json
+
+experiment_name: archival-backup
+display_name: slim-checkpoints-external
+
+command: >-
+  python scripts/slim_checkpoints.py
+  --input external=${{inputs.ext}}:pthonly
+  --output ${{outputs.slim}}
+
+code: ..
+
+environment: azureml:skin-lesion-env@latest
+
+compute: azureml:slim-cpu
+
+inputs:
+  ext:
+    type: uri_folder
+    mode: ro_mount
+    path: azureml://datastores/workspaceblobstore/paths/external
+
+environment_variables:
+  PYTHONPATH: "."
+
+resources:
+  instance_count: 1
+
+outputs:
+  slim:
+    type: uri_folder
+    mode: rw_mount
+    path: azureml://datastores/workspaceblobstore/paths/slim_checkpoints_external/

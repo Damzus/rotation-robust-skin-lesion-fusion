@@ -1,0 +1,55 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandJob.schema.json
+
+experiment_name: paper2-external-finetune
+display_name: finetune-isic2019-from-ham-seed1
+
+# Domain-adaptation fine-tune: initialise from the HAM10000 seed-1 checkpoint and continue
+# training on the ISIC-2019 (HAM-subtracted) train split, selecting on its val split. Then
+# run eval-only on the held-out ISIC test split to report accuracy + rotation robustness (RRD)
+# after adaptation, for comparison with the zero-shot cross-dataset numbers. Paper-3 rotation-
+# consistency stays OFF (lambda defaults to 0.0); STN stays ON (matches the reported config).
+command: >-
+  pip install --force-reinstall "torch==2.5.1" "torchvision==0.20.1" --index-url https://download.pytorch.org/whl/cu124 &&
+  pip install azureml-mlflow scikit-learn matplotlib tensorboard &&
+  python scripts/train.py
+  --seed 1
+  --epochs 50
+  --label-smoothing 0.025
+  --mixup-alpha 0.0
+  --random-erasing-p 0.0
+  --init-checkpoint ${{inputs.ckpt_seed1}}/best_model.pth
+  --best-model-path ${{outputs.out}}/best_model.pth
+  --data-dir ${{inputs.data}} &&
+  mkdir -p /tmp/evalroot &&
+  ln -s ${{inputs.data}}/test /tmp/evalroot/train &&
+  ln -s ${{inputs.data}}/test /tmp/evalroot/val &&
+  python scripts/train.py --eval-only --seed 1
+  --best-model-path ${{outputs.out}}/best_model.pth
+  --data-dir /tmp/evalroot 2>&1 | tee ${{outputs.out}}/isic_ft_test_eval.txt &&
+  cp runs/skin_lesion_exp_rotation_seed1_rotation_results.json ${{outputs.out}}/isic_ft_test_rotation.json || true
+
+code: ..
+
+environment: azureml:skin-lesion-env:1
+
+compute: azureml:skin-lesion-a100
+
+inputs:
+  data:
+    type: uri_folder
+    path: azureml://datastores/workspaceblobstore/paths/external/isic2019_ext_split/
+  ckpt_seed1:
+    type: uri_folder
+    path: azureml://datastores/workspaceblobstore/paths/checkpoints/seed1/
+
+outputs:
+  out:
+    type: uri_folder
+    mode: rw_mount
+    path: azureml://datastores/workspaceblobstore/paths/external/isic2019_ft_seed1/
+
+environment_variables:
+  PYTHONPATH: "."
+
+resources:
+  instance_count: 1

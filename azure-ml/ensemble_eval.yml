@@ -1,0 +1,47 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandJob.schema.json
+
+experiment_name: skin-lesion-classifier
+display_name: ensemble-seed1-seed42-v2-tta-eval
+
+command: >-
+  pip install --force-reinstall "torch==2.5.1" "torchvision==0.20.1" --index-url https://download.pytorch.org/whl/cu124 &&
+  pip install azureml-mlflow &&
+  python scripts/train.py
+  --eval-only
+  --seed 1
+  --epochs 100
+  --label-smoothing 0.025
+  --mixup-alpha 0.0
+  --random-erasing-p 0.0
+  --best-model-path ${{inputs.ckpt_seed1}}/best_model.pth
+  --ensemble-paths ${{inputs.ckpt_seed42}}/best_model.pth
+  --tta
+  --data-dir ${{inputs.data}}
+
+code: ..
+
+environment: azureml:skin-lesion-env@latest
+
+compute: azureml:skin-lesion-gpu
+
+inputs:
+  data:
+    type: uri_folder
+    path: azureml:ham10000-data@latest
+  ckpt_seed42:
+    type: uri_folder
+    path: azureml://datastores/workspaceblobstore/paths/checkpoints/seed42/
+  ckpt_seed1:
+    type: uri_folder
+    path: azureml://datastores/workspaceblobstore/paths/checkpoints/seed1/
+
+environment_variables:
+  PYTHONPATH: "."
+
+resources:
+  instance_count: 1
+
+outputs:
+  outputs:
+    type: uri_folder
+    mode: rw_mount

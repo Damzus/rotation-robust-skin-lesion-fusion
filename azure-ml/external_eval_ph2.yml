@@ -1,0 +1,36 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandJob.schema.json
+
+experiment_name: paper2-external-eval
+display_name: eval-external-ph2-seed1
+
+command: >-
+  pip install --force-reinstall "torch==2.5.1" "torchvision==0.20.1" --index-url https://download.pytorch.org/whl/cu124 &&
+  pip install azureml-mlflow scikit-learn &&
+  python scripts/eval_external.py
+  --checkpoint ${{inputs.ckpt_seed1}}/best_model.pth
+  --data-dir ${{inputs.data}}
+  --dataset ph2
+  --out-dir ${{outputs.out}}
+
+code: ..
+
+environment: azureml:skin-lesion-env:1
+
+compute: azureml:skin-lesion-a100
+
+inputs:
+  data:
+    type: uri_folder
+    path: azureml:ph2-data@latest
+  ckpt_seed1:
+    type: uri_folder
+    path: azureml://datastores/workspaceblobstore/paths/checkpoints/seed1/
+
+outputs:
+  out:
+    type: uri_folder
+    mode: rw_mount
+    path: azureml://datastores/workspaceblobstore/paths/external/ph2_eval_seed1/
+
+environment_variables:
+  PYTHONPATH: "."

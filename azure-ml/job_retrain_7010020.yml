@@ -1,0 +1,45 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandJob.schema.json
+
+experiment_name: skin-lesion-classifier
+display_name: retrain-7010020-seed1
+
+command: >-
+  pip install --force-reinstall "torch==2.5.1" "torchvision==0.20.1" --index-url https://download.pytorch.org/whl/cu124 &&
+  pip install azureml-mlflow &&
+  python scripts/train_7010020_split.py
+  --data-dir ${{inputs.data}} &&
+  python scripts/train.py
+  --seed 1
+  --epochs 100
+  --label-smoothing 0.025
+  --mixup-alpha 0.0
+  --random-erasing-p 0.0
+  --data-dir scripts/runs/split_7010020/data
+  --best-model-path ${{outputs.outputs}}/best_model.pth &&
+  python scripts/eval_7010020_split.py
+  --data-dir ${{inputs.data}}
+  --checkpoint ${{outputs.outputs}}/best_model.pth
+  --out-path ${{outputs.outputs}}/split_7010020_results.json
+
+code: ..
+
+environment: azureml:skin-lesion-env@latest
+
+compute: azureml:skin-lesion-gpu
+
+inputs:
+  data:
+    type: uri_folder
+    path: azureml:ham10000-data@latest
+
+environment_variables:
+  PYTHONPATH: "."
+
+resources:
+  instance_count: 1
+
+outputs:
+  outputs:
+    type: uri_folder
+    mode: rw_mount
+    path: azureml://datastores/workspaceblobstore/paths/checkpoints/split_7010020/

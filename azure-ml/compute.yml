@@ -1,0 +1,8 @@
+$schema: https://azuremlschemas.azureedge.net/latest/amlCompute.schema.json
+
+name: skin-lesion-gpu
+type: amlcompute
+size: Standard_NC6s_v3      # 1x V100 16GB — change to Standard_NC4as_T4_v3 for cheaper T4
+min_instances: 0             # scales to zero when idle (no idle cost)
+max_instances: 1
+idle_time_before_scale_down: 120

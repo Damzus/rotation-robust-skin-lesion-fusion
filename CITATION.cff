@@ -1,0 +1,43 @@
+cff-version: 1.2.0
+title: >-
+  Rotation-Robust Skin Lesion Classification Using Gated
+  EfficientNet-Vision Transformer Fusion
+message: >-
+  If you use this software, please cite both the software and the
+  associated manuscript.
+type: software
+authors:
+  - given-names: Saurab
+    family-names: Nand
+    email: saurabnand951@gmail.com
+    affiliation: >-
+      School of Information Technology, Engineering, Mathematics and
+      Physics, The University of the South Pacific
+  - given-names: Dinesh
+    family-names: Kumar
+    affiliation: >-
+      School of Information Technology, Engineering, Mathematics and
+      Physics, The University of the South Pacific
+  - given-names: Ravneil
+    family-names: Nand
+    affiliation: >-
+      School of Information Technology, Engineering, Mathematics and
+      Physics, The University of the South Pacific
+repository-code: >-
+  https://github.com/Damzus/rotation-robust-skin-lesion-fusion
+license: MIT
+keywords:
+  - dermoscopy
+  - skin lesion classification
+  - rotation robustness
+  - EfficientNet
+  - Vision Transformer
+  - feature fusion
+  - spatial transformer network
+  - model calibration
+abstract: >-
+  Reference implementation of a rotation-robust dermoscopic
+  classification pipeline combining a shared spatial transformer
+  network with gated EfficientNet-B0 / ViT-B/16 feature fusion, and
+  the controlled experiments attributing its orientation stability to
+  training-time rotation augmentation rather than to the architecture.

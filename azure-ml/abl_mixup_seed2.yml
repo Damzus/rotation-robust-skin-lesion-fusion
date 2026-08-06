@@ -1,0 +1,41 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandJob.schema.json
+
+experiment_name: paper2-onefactor-ablation
+display_name: abl-mixup-seed2
+
+# One-factor ablation: reported fusion-stn but MixUp alpha=0.2 enabled. Only the MixUp factor changes.
+command: >-
+  pip install --force-reinstall "torch==2.5.1" "torchvision==0.20.1" --index-url https://download.pytorch.org/whl/cu124 &&
+  pip install azureml-mlflow scikit-learn matplotlib tensorboard seaborn &&
+  python scripts/train.py
+  --seed 2
+  --epochs 100
+  --label-smoothing 0.025
+  --mixup-alpha 0.2
+  --random-erasing-p 0.0
+  --model-mode fusion-stn
+  --best-model-path ${{outputs.out}}/best_model.pth
+  --data-dir ${{inputs.data}}
+
+code: ..
+
+environment: azureml:skin-lesion-env:1
+
+compute: azureml:skin-lesion-a100
+
+inputs:
+  data:
+    type: uri_folder
+    path: azureml:ham10000-data@latest
+
+outputs:
+  out:
+    type: uri_folder
+    mode: rw_mount
+    path: azureml://datastores/workspaceblobstore/paths/checkpoints/abl_mixup_seed2/
+
+environment_variables:
+  PYTHONPATH: "."
+
+resources:
+  instance_count: 1

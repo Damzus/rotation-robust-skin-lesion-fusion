@@ -1,0 +1,41 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandJob.schema.json
+
+experiment_name: paper2-visualizations
+display_name: stn-gradcam-viz-seed1
+
+# STN canonicalization + Grad-CAM figures from the reported seed=1 model (Reviewer #1 point 3,
+# Reviewer #2 point 10). Writes stn_canonicalization.png and gradcam_cases.png to the job output.
+command: >-
+  pip install --force-reinstall "torch==2.5.1" "torchvision==0.20.1" --index-url https://download.pytorch.org/whl/cu124 &&
+  pip install scikit-learn matplotlib seaborn &&
+  python scripts/visualize_stn_gradcam.py
+  --checkpoint ${{inputs.ckpt}}/best_model.pth
+  --data-dir ${{inputs.data}}
+  --out-dir ${{outputs.out}}
+  --n-success 4 --n-failure 4
+
+code: ..
+
+environment: azureml:skin-lesion-env:1
+
+compute: azureml:skin-lesion-a100
+
+inputs:
+  data:
+    type: uri_folder
+    path: azureml:ham10000-data@latest
+  ckpt:
+    type: uri_folder
+    path: azureml://datastores/workspaceblobstore/paths/checkpoints/seed1/
+
+outputs:
+  out:
+    type: uri_folder
+    mode: rw_mount
+    path: azureml://datastores/workspaceblobstore/paths/external/viz_seed1/
+
+environment_variables:
+  PYTHONPATH: "."
+
+resources:
+  instance_count: 1

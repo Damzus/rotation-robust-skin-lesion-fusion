@@ -1,0 +1,38 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandJob.schema.json
+
+experiment_name: archival-backup
+display_name: slim-checkpoints-for-archive
+
+command: >-
+  python scripts/slim_checkpoints.py
+  --input blobstore=${{inputs.ckpts}}
+  --input artifactstore=${{inputs.runs}}:pthonly
+  --output ${{outputs.slim}}
+
+code: ..
+
+environment: azureml:skin-lesion-env@latest
+
+compute: azureml:slim-cpu
+
+inputs:
+  ckpts:
+    type: uri_folder
+    mode: ro_mount
+    path: azureml://datastores/workspaceblobstore/paths/checkpoints
+  runs:
+    type: uri_folder
+    mode: ro_mount
+    path: azureml://datastores/workspaceartifactstore/paths/ExperimentRun
+
+environment_variables:
+  PYTHONPATH: "."
+
+resources:
+  instance_count: 1
+
+outputs:
+  slim:
+    type: uri_folder
+    mode: rw_mount
+    path: azureml://datastores/workspaceblobstore/paths/slim_checkpoints/

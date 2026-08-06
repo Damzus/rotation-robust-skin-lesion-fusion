@@ -1,0 +1,42 @@
+# Byte-compiled / cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+.venv311/
+venv/
+env/
+
+# Datasets — download from source, see docs/REPRODUCE.md
+data/
+*.jpg
+*.jpeg
+*.png
+!docs/**/*.png
+
+# Model weights — too large for git, published separately
+checkpoints/
+*.pth
+*.pt
+*.ckpt
+
+# Training logs and local run outputs
+runs/
+outputs/
+named-outputs/
+*.npz
+events.out.tfevents.*
+
+# Azure / cloud credentials
+.azure/
+*.env
+.env
+kaggle.json
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

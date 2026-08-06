@@ -1,0 +1,55 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandJob.schema.json
+
+experiment_name: paper2-external-isic2020
+display_name: isic2020-ext-prep-eval-seed1
+
+# Fourth-dataset external validation (reviewer request for more datasets). One self-contained job:
+# (1) downloads the public SIIM-ISIC 2020 training JPEGs + ground truth on Azure's network,
+# (2) preps a leakage-controlled ImageFolder mapped to HAM classes (nv/mel/bkl; HAM-overlap
+#     ids subtracted), and (3) runs zero-shot 24-angle rotation evaluation of the reported
+# seed=1 model. Writes isic2020_ext_external_results.json (raw + prior-corrected acc, F1, RRD).
+command: >-
+  set -e &&
+  pip install --force-reinstall "torch==2.5.1" "torchvision==0.20.1" --index-url https://download.pytorch.org/whl/cu124 &&
+  pip install azureml-mlflow scikit-learn matplotlib tensorboard seaborn tqdm &&
+  CODE_DIR=$(pwd) &&
+  mkdir -p /tmp/isic2020 && cd /tmp/isic2020 &&
+  curl -L -o input.zip "https://isic-challenge-data.s3.amazonaws.com/2020/ISIC_2020_Training_JPEG.zip" &&
+  curl -L -o gt.csv "https://isic-challenge-data.s3.amazonaws.com/2020/ISIC_2020_Training_GroundTruth_v2.csv" &&
+  python -c "import zipfile; zipfile.ZipFile('input.zip').extractall('images')" &&
+  IMG_DIR=$(dirname $(find /tmp/isic2020/images -name '*.jpg' | head -n1)) &&
+  echo "Using image dir: $IMG_DIR" &&
+  cd $CODE_DIR &&
+  python scripts/prep_isic2020_external.py
+  --isic-images "$IMG_DIR"
+  --isic-gt /tmp/isic2020/gt.csv
+  --ham-metadata OrganizeImage/HAM10000_metadata.csv
+  --out /tmp/isic2020_ext &&
+  python scripts/eval_external.py
+  --checkpoint ${{inputs.ckpt}}/best_model.pth
+  --data-dir /tmp/isic2020_ext
+  --dataset isic2020_ext
+  --out-dir ${{outputs.out}}
+
+code: ..
+
+environment: azureml:skin-lesion-env:1
+
+compute: azureml:skin-lesion-a100
+
+inputs:
+  ckpt:
+    type: uri_folder
+    path: azureml://datastores/workspaceblobstore/paths/checkpoints/seed1/
+
+outputs:
+  out:
+    type: uri_folder
+    mode: rw_mount
+    path: azureml://datastores/workspaceblobstore/paths/external/isic2020_ext/
+
+environment_variables:
+  PYTHONPATH: "."
+
+resources:
+  instance_count: 1
