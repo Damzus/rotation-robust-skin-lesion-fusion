@@ -4,27 +4,51 @@ Reference implementation and experiment configurations for the manuscript of the
 name (S. Nand, D. Kumar, R. Nand — The University of the South Pacific).
 
 Dermoscopic classifiers are almost always evaluated at a single fixed orientation, yet
-clinical images arrive rotated arbitrarily. This repository contains a rotation-robust
-classification pipeline **and the controlled experiments that test where its robustness
-actually comes from**.
+clinical images arrive rotated arbitrarily. This repository provides a classification
+pipeline that stays accurate across the full 360° range, validated on four datasets, and
+the controlled experiments that identify *which* component delivers that stability.
 
-## The headline finding is a negative one
+## What the pipeline achieves
 
-The pipeline pairs a shared spatial transformer network (STN) with a learned per-sample
-scalar gate fusing EfficientNet-B0 and ViT-B/16 features. It is rotation-robust. But a
-2×2 factorial, one-factor-at-a-time ablations and multi-seed confidence intervals show
-that **the robustness comes from training-time rotation augmentation, not from the
-architecture**:
+A shared spatial transformer network (STN) preprocesses both encoder inputs, and a
+learned per-sample scalar gate fuses local EfficientNet-B0 features with global
+ViT-B/16 features. On HAM10000 it reaches **91.16% accuracy with RRD<sub>max</sub> of
+0.89%** across a complete 24-angle protocol — accuracy essentially flat under rotation.
 
-- Removing rotation augmentation inflates RRD<sub>max</sub> from under 1.3% to **11–18%**, with or without the STN.
-- Across 3 seeds the full model is **statistically indistinguishable** from a simpler no-STN gated fusion; the STN, gate and pooling choices all lie within run-to-run variation.
-- The STN applies a mild affine adjustment — it does **not** de-rotate inputs to a canonical pose.
-- MixUp leaves clean accuracy unchanged yet inflates RRD<sub>max</sub> **above 50%**, by making the model brittle to test-time interpolation. This is a transferable design constraint for any pipeline combining geometric preprocessing with interpolated-label augmentation.
+That stability is not an artifact of the evaluation grid or of a single lucky split:
 
-The contribution is therefore the *controlled attribution*, the external validation and
-the calibration analysis — not a claim of architectural novelty. Please do not cite this
-work as evidence that gated CNN–ViT fusion improves accuracy; our own multi-seed data
-does not support that.
+- A near-continuous sweep over **171 orientations** stays within a 1.91% band, so the 24-angle grid hides no intermediate failure.
+- On a **held-out partition excluded from all tuning**, 87.87% with RRD<sub>max</sub> 1.14%.
+- It transfers **zero-shot** to three external datasets — ISIC 2019, ISIC 2020 and out-of-archive PH2 — at RRD<sub>max</sub> ≤ 1.67%, without any adaptation.
+- Temperature scaling reduces expected calibration error from 0.2301 to 0.1880.
+
+For context, the equivariant baselines from the authors' earlier benchmark study report
+RRD<sub>max</sub> of 4.7% (G-CNN) and 3.5% (Spherical CNN); conventional backbones are far
+worse (EfficientNet-B0 17.3%, ViT-B/16 12.1%). This pipeline is more orientation-stable
+than all of them, using standard pretrained backbones and no custom equivariant layers.
+
+## Where that robustness comes from
+
+Rather than asserting the architecture is responsible, the study tests it. A 2×2
+factorial, one-factor-at-a-time ablations and multi-seed confidence intervals locate the
+source in the **training regime**:
+
+- **Rotation augmentation is the driver.** Removing it inflates RRD<sub>max</sub> from under 1.3% to 11–18%, with or without the STN.
+- **The architectural choices are not separable from run-to-run noise.** Across 3 seeds the full model is statistically indistinguishable from a simpler no-STN gated fusion; the STN, gate and pooling choices all fall within seed-level variation.
+- **The STN does not canonicalize.** It applies a mild affine adjustment rather than de-rotating inputs to a common pose — shown directly in the transform visualizations.
+- **MixUp silently destroys rotation robustness.** It leaves clean accuracy unchanged yet pushes RRD<sub>max</sub> above 50%, by making the model brittle to test-time interpolation. This is a transferable design constraint for any pipeline that combines geometric preprocessing with interpolated-label augmentation.
+
+This attribution *is* the contribution, alongside the external validation and the
+calibration analysis. Measuring where orientation stability originates is more useful,
+and more reusable, than another architecture that is robust for unexamined reasons.
+
+## Scope of the claims
+
+Stated precisely, so the repository and the manuscript agree:
+
+- **Supported:** the pipeline is rotation-robust, that robustness survives distribution shift, and rotation augmentation is what produces it.
+- **Not claimed:** that the STN or the scalar gate is the source of the robustness, or that gated CNN–ViT fusion outperforms simpler fusion on accuracy. The multi-seed results do not separate them.
+- **Deliberate wording:** "rotation-**robust**", not "rotation-invariant". The evidence demonstrates empirical stability across orientations, not formal equivariance.
 
 ## Reported results
 
@@ -80,6 +104,8 @@ python scripts/train.py \
   --label-smoothing 0.025 --mixup-alpha 0.0 --random-erasing-p 0.0 \
   --data-dir data --best-model-path checkpoints/best_model.pth
 ```
+
+`--mixup-alpha 0.0` is deliberate, not an oversight — see the MixUp finding above.
 
 ## Data
 
