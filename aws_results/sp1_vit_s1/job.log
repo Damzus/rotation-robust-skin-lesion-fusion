@@ -1,0 +1,159 @@
+=== job sp1_vit_s1 starting Sun Nov 29 02:36:08 UTC 2026 ===
+Shutdown scheduled for Sun 2026-11-29 07:36:08 UTC, use 'shutdown -c' to cancel.
+python: /opt/pytorch/bin/python
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+torch 2.14.1+cu130 cuda True Tesla T4
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+transformers 4.57.6 | torchvision 0.29.2+cu132 | sklearn 1.9.1
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+pre-resized 10015 images -> /data/ham_224 (224x224 PNG)
+verify OK: 64 images x 2 pipelines bit-identical to the original JPEG path
+materialized {'val': 1002, 'test': 2003, 'train': 7010} from splits/ham_lesion_split_s1.csv under /data/ham_lesion
+lesion split: splits/ham_lesion_split_s1.csv
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+2026/11/29 02:41:35 INFO mlflow.store.db.utils: Creating initial MLflow database tables...
+2026/11/29 02:41:35 INFO mlflow.store.db.utils: Updating database tables
+Device: cuda
+Label smoothing: 0.025
+Random erasing p: 0.0
+Balanced sampler: True
+MixUp alpha: 0.0
+CutMix alpha: 0.0
+Loss type: cross_entropy
+Seed: 1
+Fast image processor class <class 'transformers.models.vit.image_processing_vit_fast.ViTImageProcessorFast'> is available for this model. Using slow image processor class. To use the fast image processor class set `use_fast=True`.
+Geometric train augmentation (rotation/flip/jitter): True  rotation fill: black
+Final evaluation split: test (2003 images)
+Model mode: vit (vit_pool=mean, no_gate=False)
+Downloading: "https://github.com/lukemelas/EfficientNet-PyTorch/releases/download/1.0/efficientnet-b0-355c32eb.pth" to /root/.cache/torch/hub/checkpoints/efficientnet-b0-355c32eb.pth
+  0%|          | 0.00/20.4M [00:00<?, ?B/s] 82%|████████▏ | 16.6M/20.4M [00:00<00:00, 174MB/s]100%|██████████| 20.4M/20.4M [00:00<00:00, 196MB/s]
+Loaded pretrained weights for efficientnet-b0
+[1/100] Train: 1.2087, 27.36% | Val: 3.7715, 5.79% | LR: 4.00e-04
+  ↳ Saved improved checkpoint.
+[2/100] Train: 0.6961, 48.35% | Val: 4.1459, 10.48% | LR: 7.00e-04
+  ↳ Saved improved checkpoint.
+[3/100] Train: 0.5957, 56.82% | Val: 3.6950, 16.87% | LR: 1.00e-03
+  ↳ Saved improved checkpoint.
+[4/100] Train: 0.5622, 61.51% | Val: 2.9492, 36.43% | LR: 1.00e-03
+  ↳ Saved improved checkpoint.
+[5/100] Train: 0.3280, 77.10% | Val: 2.7414, 53.49% | LR: 9.99e-04
+  ↳ Saved improved checkpoint.
+[6/100] Train: 0.2882, 80.00% | Val: 2.9832, 48.10% | LR: 9.98e-04
+[7/100] Train: 0.2341, 84.82% | Val: 2.5257, 55.29% | LR: 9.96e-04
+  ↳ Saved improved checkpoint.
+[8/100] Train: 0.2157, 87.03% | Val: 2.2119, 64.97% | LR: 9.93e-04
+  ↳ Saved improved checkpoint.
+[9/100] Train: 0.2074, 87.39% | Val: 2.1886, 66.37% | LR: 9.91e-04
+  ↳ Saved improved checkpoint.
+[10/100] Train: 0.1934, 89.16% | Val: 2.3555, 65.77% | LR: 9.87e-04
+[11/100] Train: 0.1768, 90.86% | Val: 2.6068, 58.08% | LR: 9.83e-04
+[12/100] Train: 0.1962, 90.11% | Val: 2.2043, 67.86% | LR: 9.79e-04
+  ↳ Saved improved checkpoint.
+[13/100] Train: 0.1763, 89.91% | Val: 2.4359, 63.57% | LR: 9.74e-04
+[14/100] Train: 0.1722, 91.46% | Val: 2.4226, 64.07% | LR: 9.69e-04
+[15/100] Train: 0.1705, 92.20% | Val: 2.2139, 71.46% | LR: 9.63e-04
+  ↳ Saved improved checkpoint.
+[16/100] Train: 0.1681, 92.97% | Val: 2.5339, 59.98% | LR: 9.56e-04
+[17/100] Train: 0.1628, 93.12% | Val: 2.3767, 64.27% | LR: 9.50e-04
+[18/100] Train: 0.1640, 93.79% | Val: 2.4184, 65.17% | LR: 9.42e-04
+[19/100] Train: 0.1614, 93.08% | Val: 2.4352, 67.17% | LR: 9.34e-04
+[20/100] Train: 0.1539, 93.97% | Val: 2.1400, 76.55% | LR: 9.26e-04
+  ↳ Saved improved checkpoint.
+[21/100] Train: 0.1550, 93.91% | Val: 2.2313, 67.47% | LR: 9.17e-04
+[22/100] Train: 0.1609, 94.49% | Val: 2.1602, 70.66% | LR: 9.08e-04
+[23/100] Train: 0.1483, 94.27% | Val: 2.3692, 67.07% | LR: 8.99e-04
+[24/100] Train: 0.1519, 94.78% | Val: 2.6296, 63.27% | LR: 8.89e-04
+[25/100] Train: 0.1503, 95.36% | Val: 2.2253, 71.26% | LR: 8.78e-04
+[26/100] Train: 0.1535, 95.04% | Val: 2.3401, 68.86% | LR: 8.68e-04
+[27/100] Train: 0.1476, 95.71% | Val: 2.4080, 70.36% | LR: 8.57e-04
+[28/100] Train: 0.1485, 95.76% | Val: 2.1824, 69.86% | LR: 8.45e-04
+[29/100] Train: 0.1514, 95.21% | Val: 2.2784, 70.46% | LR: 8.33e-04
+[30/100] Train: 0.1430, 96.11% | Val: 2.3699, 68.56% | LR: 8.21e-04
+[31/100] Train: 0.1419, 96.23% | Val: 2.0074, 78.94% | LR: 8.08e-04
+  ↳ Saved improved checkpoint.
+[32/100] Train: 0.1407, 96.83% | Val: 2.2825, 72.36% | LR: 7.95e-04
+[33/100] Train: 0.1416, 96.39% | Val: 2.0462, 79.94% | LR: 7.82e-04
+  ↳ Saved improved checkpoint.
+[34/100] Train: 0.1447, 96.83% | Val: 2.5409, 67.17% | LR: 7.69e-04
+[35/100] Train: 0.1439, 96.82% | Val: 2.3478, 69.76% | LR: 7.55e-04
+[36/100] Train: 0.1373, 96.73% | Val: 2.0721, 75.85% | LR: 7.41e-04
+[37/100] Train: 0.1389, 97.25% | Val: 2.2674, 73.05% | LR: 7.27e-04
+[38/100] Train: 0.1399, 96.79% | Val: 2.0822, 77.35% | LR: 7.12e-04
+[39/100] Train: 0.1362, 97.35% | Val: 2.2673, 71.96% | LR: 6.97e-04
+[40/100] Train: 0.1332, 97.69% | Val: 2.1836, 74.35% | LR: 6.82e-04
+[41/100] Train: 0.1385, 97.40% | Val: 2.4644, 68.36% | LR: 6.67e-04
+[42/100] Train: 0.1336, 97.95% | Val: 2.2645, 73.75% | LR: 6.52e-04
+[43/100] Train: 0.1317, 98.37% | Val: 2.1908, 72.26% | LR: 6.36e-04
+[44/100] Train: 0.1360, 97.92% | Val: 2.0033, 79.54% | LR: 6.21e-04
+[45/100] Train: 0.1370, 97.92% | Val: 2.1383, 76.05% | LR: 6.05e-04
+[46/100] Train: 0.1291, 98.54% | Val: 2.1551, 76.85% | LR: 5.89e-04
+[47/100] Train: 0.1330, 98.27% | Val: 2.2047, 76.75% | LR: 5.73e-04
+[48/100] Train: 0.1359, 98.77% | Val: 2.0935, 77.25% | LR: 5.57e-04
+No improvement for 15 epochs — early stopping.
+Training complete. Best Val Acc: 79.94%
+Loaded checkpoint for evaluation: ckpt/best.pth
+  ↳ checkpoint epoch: 32, val_acc: 79.94011976047904, seed: 1
+
+Final metrics on test:
+Calibration fitted on 1002 held-out images: T=1.145
+Weighted F1: 0.7763, Precision: 0.7830, Recall: 0.7733
+ECE: 0.1905 → 0.2126 after temperature scaling (T=1.145, fitted held-out)
+ECE after vector scaling (held-out fit): 0.0508
+Weighted F1: 0.7763, Precision: 0.7830, Recall: 0.7733
+
+Rotation robustness (multiple angles):
+Evaluating angle 0
+Evaluating angle 15
+Evaluating angle 30
+Evaluating angle 45
+Evaluating angle 60
+Evaluating angle 75
+Evaluating angle 90
+Evaluating angle 105
+Evaluating angle 120
+Evaluating angle 135
+Evaluating angle 150
+Evaluating angle 165
+Evaluating angle 180
+Evaluating angle 195
+Evaluating angle 210
+Evaluating angle 225
+Evaluating angle 240
+Evaluating angle 255
+Evaluating angle 270
+Evaluating angle 285
+Evaluating angle 300
+Evaluating angle 315
+Evaluating angle 330
+Evaluating angle 345
+Accuracy at 0° rotation: 77.33%
+Accuracy at 15° rotation: 77.68%
+Accuracy at 30° rotation: 77.88%
+Accuracy at 45° rotation: 78.13%
+Accuracy at 60° rotation: 78.48%
+Accuracy at 75° rotation: 77.63%
+Accuracy at 90° rotation: 77.88%
+Accuracy at 105° rotation: 77.68%
+Accuracy at 120° rotation: 78.18%
+Accuracy at 135° rotation: 78.13%
+Accuracy at 150° rotation: 78.08%
+Accuracy at 165° rotation: 77.83%
+Accuracy at 180° rotation: 78.48%
+Accuracy at 195° rotation: 77.78%
+Accuracy at 210° rotation: 77.73%
+Accuracy at 225° rotation: 78.48%
+Accuracy at 240° rotation: 79.08%
+Accuracy at 255° rotation: 78.83%
+Accuracy at 270° rotation: 78.83%
+Accuracy at 285° rotation: 77.68%
+Accuracy at 300° rotation: 77.33%
+Accuracy at 315° rotation: 78.08%
+Accuracy at 330° rotation: 78.03%
+Accuracy at 345° rotation: 77.83%
+Wrote metrics to out/metrics.json
+results uploaded to s3://<YOUR_BUCKET>/runs/sp1_vit_s1
+=== job ending rc=0 Sun Nov 29 03:47:29 UTC 2026 ===

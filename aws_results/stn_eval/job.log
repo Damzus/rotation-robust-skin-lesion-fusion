@@ -1,0 +1,420 @@
+=== job stn_eval starting Wed Dec  2 10:25:39 UTC 2026 ===
+Shutdown scheduled for Wed 2026-12-02 14:25:39 UTC, use 'shutdown -c' to cancel.
+python: /opt/pytorch/bin/python
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+torch 2.14.1+cu130 cuda True Tesla T4
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+transformers 4.57.6 | torchvision 0.29.2+cu132 | sklearn 1.9.1
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+pre-resized 10015 images -> /data/ham_224 (224x224 PNG)
+verify OK: 64 images x 2 pipelines bit-identical to the original JPEG path
+materialized {'train': 7009, 'val': 1002, 'test': 2004} from splits/ham_lesion_split_s0.csv under /data/ham_lesion
+lesion split: splits/ham_lesion_split_s0.csv
+custom job command:
+# Job body: STN control arms evaluation
+RUN_ARGS=""
+for rm in nostn_s1:fusion nostn_s2:fusion nostn_s3:fusion sharedaug_s1:fusion-stn sharedaug_s2:fusion-stn sharedaug_s3:fusion-stn; do
+  r=${rm%%:*}; m=${rm##*:}
+  aws s3 cp "s3://$BUCKET/runs/$r/best.pth" "ckpt/$r.pth" --only-show-errors
+  RUN_ARGS="$RUN_ARGS --run $r=$m=ckpt/$r.pth"
+done
+# shellcheck disable=SC2086
+"$PY" scripts/eval_rotation_protocols.py --test-dir /data/ham_lesion/test \
+  --protocols mean_nearest black_nearest black_bilinear black_bicubic disk_bilinear white_nearest reflect_nearest \
+  $RUN_ARGS --out out/protocols.json
+# shellcheck disable=SC2086
+"$PY" scripts/eval_probs.py --test-dir /data/ham_lesion/test $RUN_ARGS --out out/probs.json
+AFF_ARGS=""
+for r in full_s1_tf4 full_s2 full_s3 full_s4 full_s5 stnmix_s1 stnmix_s2 stnmix_s3 rfill_s1 rfill_s2 rfill_s3 cons_s1 cons_s2 cons_s3 cons_s4 cons_s5 noaug_s1 noaug_s2 noaug_s3 noaug_s4 noaug_s5 sharedaug_s1 sharedaug_s2 sharedaug_s3; do
+  [ -f "ckpt/$r.pth" ] || aws s3 cp "s3://$BUCKET/runs/$r/best.pth" "ckpt/$r.pth" --only-show-errors
+  AFF_ARGS="$AFF_ARGS --run $r=ckpt/$r.pth"
+done
+# shellcheck disable=SC2086
+"$PY" scripts/stn_affine_analysis.py --test-dir /data/ham_lesion/test $AFF_ARGS --out out/stn_affine.json
+"$PY" -c "import json; json.dump({k: json.load(open(f'out/{k}.json')) for k in ('protocols','probs','stn_affine')}, open('out/metrics.json','w'), indent=1); print('merged')"
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+Matplotlib is building the font cache; this may take a moment.
+test: 2004 images, 24 angles, protocols ['mean_nearest', 'black_nearest', 'black_bilinear', 'black_bicubic', 'disk_bilinear', 'white_nearest', 'reflect_nearest'], tta []
+Downloading: "https://github.com/lukemelas/EfficientNet-PyTorch/releases/download/1.0/efficientnet-b0-355c32eb.pth" to /root/.cache/torch/hub/checkpoints/efficientnet-b0-355c32eb.pth
+  0%|          | 0.00/20.4M [00:00<?, ?B/s]100%|██████████| 20.4M/20.4M [00:00<00:00, 439MB/s]
+Loaded pretrained weights for efficientnet-b0
+
+== nostn_s1 (fusion) [1130s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     79.64    2.88  77.35  79.42  78.22    -1.21  0.873
+   black_nearest    79.64    2.07  77.99  79.42  79.20    -0.23  0.884
+   black_bilinear   79.64    1.19  78.69  79.42  79.64    +0.22  0.879
+   black_bicubic    79.64    1.07  78.79  79.42  79.62    +0.19  0.885
+   disk_bilinear    79.04    0.88  78.34  79.31  79.13    -0.18  0.894
+   white_nearest    79.64    2.26  77.84  79.42  78.74    -0.69  0.881
+   reflect_nearest  79.64    4.45  76.10  79.42  77.40    -2.03  0.877
+Loaded pretrained weights for efficientnet-b0
+
+== nostn_s2 (fusion) [1077s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     75.95    2.63  73.95  75.95  74.76    -1.19  0.880
+   black_nearest    75.95    2.43  74.10  75.95  75.41    -0.54  0.875
+   black_bilinear   75.95    0.99  75.20  75.96  76.08    +0.11  0.867
+   black_bicubic    75.95    0.39  75.65  75.95  76.43    +0.48  0.872
+   disk_bilinear    76.25    1.51  75.10  75.93  76.45    +0.52  0.879
+   white_nearest    75.95    1.45  74.85  75.95  76.34    +0.39  0.878
+   reflect_nearest  75.95    3.09  73.60  75.95  74.44    -1.51  0.879
+Loaded pretrained weights for efficientnet-b0
+
+== nostn_s3 (fusion) [1077s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     81.94    2.38  79.99  81.64  80.79    -0.85  0.897
+   black_nearest    81.94    1.22  80.94  81.64  81.88    +0.24  0.910
+   black_bilinear   81.94    1.77  80.49  81.62  81.52    -0.10  0.900
+   black_bicubic    81.94    0.85  81.24  81.64  82.03    +0.39  0.908
+   disk_bilinear    81.64    2.44  79.64  81.77  80.83    -0.94  0.907
+   white_nearest    81.94    2.68  79.74  81.64  80.75    -0.88  0.898
+   reflect_nearest  81.94    2.98  79.49  81.64  80.37    -1.26  0.905
+Loaded pretrained weights for efficientnet-b0
+
+== sharedaug_s1 (fusion-stn) [1124s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     81.34    2.82  79.04  81.72  80.60    -1.12  0.901
+   black_nearest    81.34    0.00  81.34  81.72  82.35    +0.63  0.902
+   black_bilinear   81.34    0.25  81.14  81.74  81.78    +0.05  0.892
+   black_bicubic    81.34   -0.18  81.34  81.72  82.33    +0.61  0.902
+   disk_bilinear    82.14    1.52  80.89  82.32  81.53    -0.78  0.913
+   white_nearest    81.34    2.15  79.59  81.74  81.09    -0.64  0.899
+   reflect_nearest  81.34    0.98  80.54  81.72  81.14    -0.58  0.903
+Loaded pretrained weights for efficientnet-b0
+
+== sharedaug_s2 (fusion-stn) [1125s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     80.79    2.22  78.99  80.95  79.82    -1.13  0.887
+   black_nearest    80.79    2.04  79.14  80.95  80.05    -0.91  0.889
+   black_bilinear   80.79    1.48  79.59  80.95  80.60    -0.36  0.882
+   black_bicubic    80.79    0.68  80.24  80.95  81.21    +0.25  0.892
+   disk_bilinear    81.44    2.76  79.19  81.44  80.02    -1.42  0.900
+   white_nearest    80.79    1.48  79.59  80.95  80.19    -0.77  0.886
+   reflect_nearest  80.79    3.34  78.09  80.95  79.05    -1.91  0.888
+Loaded pretrained weights for efficientnet-b0
+
+== sharedaug_s3 (fusion-stn) [1124s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     82.44    3.57  79.49  81.92  80.79    -1.13  0.896
+   black_nearest    82.44    1.27  81.39  81.92  82.58    +0.67  0.902
+   black_bilinear   82.44    1.27  81.39  81.92  82.04    +0.12  0.894
+   black_bicubic    82.44    1.27  81.39  81.94  82.55    +0.62  0.904
+   disk_bilinear    82.19    1.64  80.84  82.49  81.60    -0.88  0.908
+   white_nearest    82.44    2.18  80.64  81.92  81.28    -0.64  0.892
+   reflect_nearest  82.44    2.12  80.69  81.92  81.57    -0.35  0.901
+
+wrote out/protocols.json
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+Loaded pretrained weights for efficientnet-b0
+nostn_s1       acc  79.64  mean max-prob  70.00
+Loaded pretrained weights for efficientnet-b0
+nostn_s2       acc  75.95  mean max-prob  72.73
+Loaded pretrained weights for efficientnet-b0
+nostn_s3       acc  81.94  mean max-prob  70.81
+Loaded pretrained weights for efficientnet-b0
+sharedaug_s1   acc  81.44  mean max-prob  70.11
+Loaded pretrained weights for efficientnet-b0
+sharedaug_s2   acc  80.79  mean max-prob  69.75
+Loaded pretrained weights for efficientnet-b0
+sharedaug_s3   acc  82.34  mean max-prob  69.38
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+Loaded pretrained weights for efficientnet-b0
+
+== full_s1_tf4: circular corr(input angle, STN rotation) = +0.000
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                -0.94        0.94  0.965  0.067  0.050
+       45                -0.94        0.94  0.966  0.065  0.049
+       90                -0.94        0.94  0.965  0.067  0.050
+      135                -0.94        0.94  0.966  0.065  0.049
+      180                -0.94        0.94  0.965  0.067  0.050
+      225                -0.94        0.94  0.966  0.065  0.049
+      270                -0.94        0.94  0.965  0.067  0.050
+      315                -0.94        0.94  0.966  0.065  0.049
+Loaded pretrained weights for efficientnet-b0
+
+== full_s2: circular corr(input angle, STN rotation) = -0.001
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                 2.29        2.29  0.983  0.068  0.037
+       45                 2.20        2.20  0.986  0.064  0.034
+       90                 2.29        2.29  0.983  0.068  0.037
+      135                 2.20        2.20  0.986  0.064  0.034
+      180                 2.29        2.29  0.983  0.068  0.037
+      225                 2.20        2.20  0.986  0.064  0.034
+      270                 2.29        2.29  0.983  0.068  0.037
+      315                 2.20        2.20  0.986  0.064  0.034
+Loaded pretrained weights for efficientnet-b0
+
+== full_s3: circular corr(input angle, STN rotation) = -0.001
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                 1.98        1.98  1.019  0.051  0.002
+       45                 1.98        1.98  1.019  0.050  0.002
+       90                 1.98        1.98  1.019  0.051  0.002
+      135                 1.98        1.98  1.019  0.050  0.002
+      180                 1.98        1.98  1.019  0.051  0.002
+      225                 1.98        1.98  1.019  0.050  0.002
+      270                 1.98        1.98  1.019  0.051  0.002
+      315                 1.98        1.98  1.019  0.050  0.002
+Loaded pretrained weights for efficientnet-b0
+
+== full_s4: circular corr(input angle, STN rotation) = -0.000
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                -1.88        1.88  0.940  0.102  0.013
+       45                -1.80        1.80  0.943  0.097  0.012
+       90                -1.88        1.88  0.940  0.102  0.013
+      135                -1.80        1.80  0.943  0.097  0.012
+      180                -1.88        1.88  0.940  0.102  0.013
+      225                -1.80        1.80  0.943  0.097  0.012
+      270                -1.88        1.88  0.940  0.102  0.013
+      315                -1.80        1.80  0.943  0.097  0.012
+Loaded pretrained weights for efficientnet-b0
+
+== full_s5: circular corr(input angle, STN rotation) = -0.001
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                -6.08        6.08  0.979  0.128  0.018
+       45                -6.07        6.07  0.979  0.128  0.018
+       90                -6.08        6.08  0.979  0.128  0.018
+      135                -6.07        6.07  0.979  0.128  0.018
+      180                -6.08        6.08  0.979  0.128  0.018
+      225                -6.07        6.07  0.979  0.128  0.018
+      270                -6.08        6.08  0.979  0.128  0.018
+      315                -6.07        6.07  0.979  0.128  0.018
+Loaded pretrained weights for efficientnet-b0
+
+== stnmix_s1: circular corr(input angle, STN rotation) = +0.001
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                 0.41        0.41  0.959  0.067  0.041
+       45                 0.41        0.41  0.959  0.067  0.041
+       90                 0.41        0.41  0.959  0.067  0.041
+      135                 0.41        0.41  0.959  0.067  0.041
+      180                 0.41        0.41  0.959  0.067  0.041
+      225                 0.41        0.41  0.959  0.067  0.041
+      270                 0.41        0.41  0.959  0.067  0.041
+      315                 0.41        0.41  0.959  0.067  0.041
+Loaded pretrained weights for efficientnet-b0
+
+== stnmix_s2: circular corr(input angle, STN rotation) = -0.000
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                 6.49        6.49  1.057  0.201  0.260
+       45                 5.57        5.57  1.049  0.173  0.224
+       90                 6.49        6.49  1.057  0.201  0.260
+      135                 5.57        5.57  1.049  0.173  0.224
+      180                 6.49        6.49  1.057  0.201  0.260
+      225                 5.57        5.57  1.049  0.173  0.224
+      270                 6.49        6.49  1.057  0.201  0.260
+      315                 5.57        5.57  1.049  0.173  0.224
+Loaded pretrained weights for efficientnet-b0
+
+== stnmix_s3: circular corr(input angle, STN rotation) = -0.001
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                 0.58        0.58  0.987  0.027  0.010
+       45                 0.58        0.58  0.987  0.027  0.010
+       90                 0.58        0.58  0.987  0.027  0.010
+      135                 0.58        0.58  0.987  0.027  0.010
+      180                 0.58        0.58  0.987  0.027  0.010
+      225                 0.58        0.58  0.987  0.027  0.010
+      270                 0.58        0.58  0.987  0.027  0.010
+      315                 0.58        0.58  0.987  0.027  0.010
+Loaded pretrained weights for efficientnet-b0
+
+== rfill_s1: circular corr(input angle, STN rotation) = -0.000
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                -0.37        0.37  0.978  0.041  0.002
+       45                -0.32        0.32  0.978  0.040  0.002
+       90                -0.37        0.37  0.978  0.041  0.002
+      135                -0.32        0.32  0.978  0.040  0.002
+      180                -0.37        0.37  0.978  0.041  0.002
+      225                -0.32        0.32  0.978  0.040  0.002
+      270                -0.37        0.37  0.978  0.041  0.002
+      315                -0.32        0.32  0.978  0.040  0.002
+Loaded pretrained weights for efficientnet-b0
+
+== rfill_s2: circular corr(input angle, STN rotation) = -0.001
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                 0.36        0.37  1.014  0.097  0.156
+       45                 0.26        0.29  1.013  0.087  0.137
+       90                 0.36        0.37  1.014  0.097  0.156
+      135                 0.26        0.29  1.013  0.087  0.137
+      180                 0.35        0.37  1.014  0.097  0.156
+      225                 0.26        0.29  1.013  0.087  0.137
+      270                 0.36        0.37  1.014  0.097  0.156
+      315                 0.26        0.29  1.013  0.087  0.137
+Loaded pretrained weights for efficientnet-b0
+
+== rfill_s3: circular corr(input angle, STN rotation) = +0.010
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                -3.59        3.59  0.986  0.073  0.024
+       45                -3.59        3.59  0.986  0.073  0.024
+       90                -3.59        3.59  0.986  0.073  0.024
+      135                -3.59        3.59  0.986  0.073  0.024
+      180                -3.59        3.59  0.986  0.073  0.024
+      225                -3.59        3.59  0.986  0.073  0.024
+      270                -3.58        3.58  0.986  0.073  0.024
+      315                -3.59        3.59  0.986  0.073  0.024
+Loaded pretrained weights for efficientnet-b0
+
+== cons_s1: circular corr(input angle, STN rotation) = +0.001
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                 1.76        1.76  0.974  0.076  0.044
+       45                 1.78        1.78  0.974  0.076  0.044
+       90                 1.76        1.76  0.974  0.076  0.044
+      135                 1.78        1.78  0.974  0.076  0.044
+      180                 1.76        1.76  0.974  0.076  0.044
+      225                 1.78        1.78  0.974  0.076  0.044
+      270                 1.76        1.76  0.974  0.076  0.044
+      315                 1.78        1.78  0.974  0.076  0.044
+Loaded pretrained weights for efficientnet-b0
+
+== cons_s2: circular corr(input angle, STN rotation) = -0.001
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                 1.09        1.09  0.983  0.046  0.030
+       45                 1.08        1.08  0.983  0.045  0.030
+       90                 1.09        1.09  0.983  0.046  0.030
+      135                 1.08        1.08  0.983  0.045  0.030
+      180                 1.09        1.09  0.983  0.046  0.030
+      225                 1.08        1.08  0.983  0.045  0.030
+      270                 1.09        1.09  0.983  0.046  0.030
+      315                 1.08        1.08  0.983  0.045  0.030
+Loaded pretrained weights for efficientnet-b0
+
+== cons_s3: circular corr(input angle, STN rotation) = -0.001
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                 0.05        0.24  0.976  0.102  0.054
+       45                -0.05        0.21  0.978  0.093  0.048
+       90                 0.05        0.24  0.976  0.102  0.054
+      135                -0.04        0.21  0.978  0.093  0.048
+      180                 0.05        0.24  0.976  0.102  0.054
+      225                -0.05        0.21  0.978  0.092  0.048
+      270                 0.04        0.23  0.976  0.102  0.054
+      315                -0.04        0.21  0.978  0.093  0.048
+Loaded pretrained weights for efficientnet-b0
+
+== cons_s4: circular corr(input angle, STN rotation) = +0.000
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                -6.92        6.92  0.960  0.130  0.004
+       45                -6.86        6.86  0.960  0.129  0.004
+       90                -6.92        6.92  0.960  0.130  0.004
+      135                -6.86        6.86  0.960  0.129  0.004
+      180                -6.92        6.92  0.960  0.130  0.004
+      225                -6.86        6.86  0.960  0.129  0.004
+      270                -6.92        6.92  0.960  0.130  0.004
+      315                -6.86        6.86  0.960  0.129  0.004
+Loaded pretrained weights for efficientnet-b0
+
+== cons_s5: circular corr(input angle, STN rotation) = +0.000
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                -0.40        0.41  0.983  0.051  0.024
+       45                -0.39        0.41  0.982  0.050  0.023
+       90                -0.40        0.41  0.983  0.051  0.024
+      135                -0.39        0.41  0.982  0.050  0.023
+      180                -0.40        0.41  0.983  0.051  0.024
+      225                -0.39        0.41  0.982  0.050  0.023
+      270                -0.40        0.41  0.983  0.051  0.024
+      315                -0.39        0.41  0.982  0.050  0.023
+Loaded pretrained weights for efficientnet-b0
+
+== noaug_s1: circular corr(input angle, STN rotation) = +0.001
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                -0.03        0.03  0.998  0.003  0.001
+       45                -0.03        0.03  0.998  0.003  0.001
+       90                -0.03        0.03  0.998  0.003  0.001
+      135                -0.03        0.03  0.998  0.003  0.001
+      180                -0.03        0.03  0.998  0.003  0.001
+      225                -0.03        0.03  0.998  0.003  0.001
+      270                -0.03        0.03  0.998  0.003  0.001
+      315                -0.03        0.03  0.998  0.003  0.001
+Loaded pretrained weights for efficientnet-b0
+
+== noaug_s2: circular corr(input angle, STN rotation) = +0.000
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                -0.02        0.02  1.000  0.001  0.001
+       45                -0.02        0.02  1.000  0.001  0.001
+       90                -0.02        0.02  1.000  0.001  0.001
+      135                -0.02        0.02  1.000  0.001  0.001
+      180                -0.02        0.02  1.000  0.001  0.001
+      225                -0.02        0.02  1.000  0.001  0.001
+      270                -0.02        0.02  1.000  0.001  0.001
+      315                -0.02        0.02  1.000  0.001  0.001
+Loaded pretrained weights for efficientnet-b0
+
+== noaug_s3: circular corr(input angle, STN rotation) = -0.000
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                -0.01        0.01  1.000  0.003  0.000
+       45                -0.01        0.01  1.000  0.003  0.000
+       90                -0.01        0.01  1.000  0.003  0.000
+      135                -0.01        0.01  1.000  0.003  0.000
+      180                -0.01        0.01  1.000  0.003  0.000
+      225                -0.01        0.01  1.000  0.003  0.000
+      270                -0.01        0.01  1.000  0.003  0.000
+      315                -0.01        0.01  1.000  0.003  0.000
+Loaded pretrained weights for efficientnet-b0
+
+== noaug_s4: circular corr(input angle, STN rotation) = -0.001
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                -0.04        0.04  1.000  0.001  0.001
+       45                -0.04        0.04  1.000  0.001  0.001
+       90                -0.04        0.04  1.000  0.001  0.001
+      135                -0.04        0.04  1.000  0.001  0.001
+      180                -0.04        0.04  1.000  0.001  0.001
+      225                -0.04        0.04  1.000  0.001  0.001
+      270                -0.04        0.04  1.000  0.001  0.001
+      315                -0.04        0.04  1.000  0.001  0.001
+Loaded pretrained weights for efficientnet-b0
+
+== noaug_s5: circular corr(input angle, STN rotation) = +0.001
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                -0.10        0.10  1.002  0.004  0.000
+       45                -0.11        0.11  1.002  0.004  0.000
+       90                -0.10        0.10  1.002  0.004  0.000
+      135                -0.11        0.11  1.002  0.004  0.000
+      180                -0.10        0.10  1.002  0.004  0.000
+      225                -0.11        0.11  1.002  0.004  0.000
+      270                -0.10        0.10  1.002  0.004  0.000
+      315                -0.11        0.11  1.002  0.004  0.000
+Loaded pretrained weights for efficientnet-b0
+
+== sharedaug_s1: circular corr(input angle, STN rotation) = +0.000
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                 1.93        1.93  0.990  0.065  0.015
+       45                 1.93        1.93  0.990  0.065  0.015
+       90                 1.93        1.93  0.990  0.065  0.015
+      135                 1.93        1.93  0.990  0.065  0.015
+      180                 1.93        1.93  0.990  0.065  0.015
+      225                 1.93        1.93  0.990  0.065  0.015
+      270                 1.93        1.93  0.990  0.065  0.015
+      315                 1.93        1.93  0.990  0.065  0.015
+Loaded pretrained weights for efficientnet-b0
+
+== sharedaug_s2: circular corr(input angle, STN rotation) = -0.001
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                 1.33        1.33  0.954  0.071  0.081
+       45                 1.23        1.23  0.960  0.062  0.068
+       90                 1.33        1.33  0.954  0.071  0.081
+      135                 1.23        1.23  0.960  0.062  0.068
+      180                 1.33        1.33  0.954  0.071  0.081
+      225                 1.23        1.23  0.960  0.062  0.068
+      270                 1.33        1.33  0.955  0.071  0.081
+      315                 1.23        1.23  0.960  0.062  0.068
+Loaded pretrained weights for efficientnet-b0
+
+== sharedaug_s3: circular corr(input angle, STN rotation) = +0.002
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                -0.99        0.99  1.004  0.052  0.007
+       45                -0.99        0.99  1.004  0.052  0.007
+       90                -0.99        0.99  1.004  0.052  0.007
+      135                -0.99        0.99  1.004  0.052  0.007
+      180                -0.99        0.99  1.004  0.052  0.007
+      225                -0.99        0.99  1.004  0.052  0.007
+      270                -0.98        0.98  1.004  0.052  0.007
+      315                -0.99        0.99  1.004  0.052  0.007
+
+wrote out/stn_affine.json
+merged
+results uploaded to s3://<YOUR_BUCKET>/runs/stn_eval
+=== job ending rc=0 Wed Dec  2 12:40:43 UTC 2026 ===

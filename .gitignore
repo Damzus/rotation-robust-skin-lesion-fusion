@@ -23,10 +23,12 @@ checkpoints/
 *.ckpt
 
 # Training logs and local run outputs
-runs/
+/runs/
 outputs/
 named-outputs/
 *.npz
+# per-image predictions behind every reported number are released
+!aws_results/**/*.npz
 events.out.tfevents.*
 
 # Azure / cloud credentials

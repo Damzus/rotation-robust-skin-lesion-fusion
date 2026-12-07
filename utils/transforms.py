@@ -1,6 +1,53 @@
 from collections.abc import Mapping
+import torch
 from torchvision import transforms
+from torchvision.transforms import functional as TF
 from typing import Tuple, Optional, Union
+
+# Corner fills a rotated test image commonly receives: black (PIL / pixel-space rotation),
+# the ImageNet mean pixel (rotating an ImageNet-normalised tensor with zero padding) and mid
+# grey (the same for a [0.5, 0.5, 0.5]-normalised ViT tensor).
+_FIXED_FILLS = ((0, 0, 0), (124, 116, 104), (128, 128, 128))
+
+
+class RandomRotationRandomFill:
+    """Uniform rotation in [0, 360) whose exposed corners get a fill drawn per image.
+
+    With probability 1/4 each, the fill is black, the ImageNet mean pixel, mid grey, or a
+    uniformly random RGB colour. Training on all of them removes the single fixed fill that a
+    model could otherwise learn as a cue (the corner-fill confound studied in the paper).
+    Uses torch's RNG so DataLoader worker seeding applies.
+    """
+
+    def __call__(self, img):
+        angle = float(torch.empty(1).uniform_(0.0, 360.0))
+        k = int(torch.randint(0, 4, (1,)))
+        fill = list(_FIXED_FILLS[k]) if k < 3 else [int(v) for v in torch.randint(0, 256, (3,))]
+        return TF.rotate(img, angle, interpolation=transforms.InterpolationMode.NEAREST, fill=fill)
+
+    def __repr__(self):
+        return f"{self.__class__.__name__}(degrees=(0, 360), fill=random)"
+
+
+def _rotation(rot_fill: str):
+    if rot_fill == "black":
+        return transforms.RandomRotation(degrees=(0, 360))
+    if rot_fill == "random":
+        return RandomRotationRandomFill()
+    raise ValueError(f"unknown rot_fill {rot_fill!r} (expected 'black' or 'random')")
+
+
+def get_shared_augmentation(image_size: Union[int, Tuple[int, int]] = 224, rot_fill: str = "black"):
+    """PIL -> PIL geometric/photometric augmentation drawn ONCE per image and shared by both branches
+    (train.py --shared-aug). Same operations and parameters as the per-branch training transforms;
+    the branches then apply only their own resize/ToTensor/normalisation."""
+    return transforms.Compose([
+        transforms.Resize(_normalize_resize_size(image_size)),
+        _rotation(rot_fill),
+        transforms.RandomHorizontalFlip(),
+        transforms.RandomVerticalFlip(),
+        transforms.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.2, hue=0.1),
+    ])
 
 
 def _normalize_resize_size(image_size: Union[int, Tuple[int, int], Mapping]) -> Tuple[int, int]:
@@ -38,7 +85,7 @@ def _normalize_resize_size(image_size: Union[int, Tuple[int, int], Mapping]) -> 
 
 
 def get_efficientnet_transforms(image_size: int = 224, train: bool = True, random_erasing_p: float = 0.0,
-                                geo_aug: bool = True):
+                                geo_aug: bool = True, rot_fill: str = "black"):
     """Returns transforms for EfficientNet preprocessing.
 
     Uses ImageNet normalization (mean/std) and common augmentations for training.
@@ -52,7 +99,7 @@ def get_efficientnet_transforms(image_size: int = 224, train: bool = True, rando
         tfs = [transforms.Resize(resize_size)]
         if geo_aug:
             tfs += [
-                transforms.RandomRotation(degrees=(0, 360)),
+                _rotation(rot_fill),
                 transforms.RandomHorizontalFlip(),
                 transforms.RandomVerticalFlip(),
                 transforms.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.2, hue=0.1),
@@ -74,7 +121,7 @@ def get_efficientnet_transforms(image_size: int = 224, train: bool = True, rando
 
 def get_vit_transforms(image_size: Union[int, Tuple[int, int]] = 224, mean: Optional[Tuple[float, float, float]] = None,
                        std: Optional[Tuple[float, float, float]] = None, train: bool = True,
-                       random_erasing_p: float = 0.0, geo_aug: bool = True):
+                       random_erasing_p: float = 0.0, geo_aug: bool = True, rot_fill: str = "black"):
     """Returns transforms for ViT preprocessing.
 
     By default ViT models often expect normalization near [0.5,0.5,0.5]/[0.5,0.5,0.5],
@@ -93,7 +140,7 @@ def get_vit_transforms(image_size: Union[int, Tuple[int, int]] = 224, mean: Opti
         tfs = [transforms.Resize(resize_size)]
         if geo_aug:
             tfs += [
-                transforms.RandomRotation(degrees=(0, 360)),
+                _rotation(rot_fill),
                 transforms.RandomHorizontalFlip(),
                 transforms.RandomVerticalFlip(),
                 transforms.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.2, hue=0.1),

@@ -1,0 +1,63 @@
+=== job tta_full starting Sat Nov 28 23:49:21 UTC 2026 ===
+Shutdown scheduled for Sun 2026-11-29 03:49:21 UTC, use 'shutdown -c' to cancel.
+python: /opt/pytorch/bin/python
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+torch 2.14.1+cu130 cuda True Tesla T4
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+transformers 4.57.6 | torchvision 0.29.2+cu132 | sklearn 1.9.1
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+pre-resized 10015 images -> /data/ham_224 (224x224 PNG)
+verify OK: 64 images x 2 pipelines bit-identical to the original JPEG path
+materialized {'train': 7009, 'val': 1002, 'test': 2004} from splits/ham_lesion_split_s0.csv under /data/ham_lesion
+custom job command:
+# Job body: evaluate the leak-free consistency arm and score six-view TTA for both arms.
+#   python aws/launch_job.py launch cons_eval_a --max-hours 4 --cmd "$(sed 's/full_s1_tf4 full_s2 full_s3 full_s4 full_s5/.../;s/tta/full/' aws/jobs/cons_eval.sh)"
+# full_s1_tf4 full_s2 full_s3 full_s4 full_s5: space-separated run ids; tta: "full" (all 5 protocols + TTA) or "tta" (TTA only).
+RUN_ARGS=""
+for r in full_s1_tf4 full_s2 full_s3 full_s4 full_s5; do
+  aws s3 cp "s3://$BUCKET/runs/$r/best.pth" "ckpt/$r.pth" --only-show-errors
+  RUN_ARGS="$RUN_ARGS --run $r=fusion-stn=ckpt/$r.pth"
+done
+if [ "tta" = "tta" ]; then PROTO="--protocols"; else PROTO=""; fi
+# shellcheck disable=SC2086
+"$PY" scripts/eval_rotation_protocols.py --test-dir /data/ham_lesion/test $RUN_ARGS $PROTO \
+  --tta-protocols black_nearest --out out/metrics.json
+rm -f ckpt/*.pth
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+Matplotlib is building the font cache; this may take a moment.
+test: 2004 images, 24 angles, protocols [], tta ['black_nearest']
+Downloading: "https://github.com/lukemelas/EfficientNet-PyTorch/releases/download/1.0/efficientnet-b0-355c32eb.pth" to /root/.cache/torch/hub/checkpoints/efficientnet-b0-355c32eb.pth
+  0%|          | 0.00/20.4M [00:00<?, ?B/s]100%|██████████| 20.4M/20.4M [00:00<00:00, 261MB/s]
+Loaded pretrained weights for efficientnet-b0
+
+== full_s1_tf4 (fusion-stn) [977s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   tta6_black_nearest  82.58    1.09  81.69  82.55  82.51    -0.04  0.950
+Loaded pretrained weights for efficientnet-b0
+
+== full_s2 (fusion-stn) [955s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   tta6_black_nearest  82.68    0.78  82.04  82.62  82.50    -0.12  0.944
+Loaded pretrained weights for efficientnet-b0
+
+== full_s3 (fusion-stn) [953s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   tta6_black_nearest  82.34    1.03  81.49  82.14  82.20    +0.06  0.924
+Loaded pretrained weights for efficientnet-b0
+
+== full_s4 (fusion-stn) [954s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   tta6_black_nearest  83.33    1.38  82.19  83.40  82.77    -0.63  0.955
+Loaded pretrained weights for efficientnet-b0
+
+== full_s5 (fusion-stn) [953s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   tta6_black_nearest  82.44    0.61  81.94  82.24  82.45    +0.21  0.951
+
+wrote out/metrics.json
+results uploaded to s3://<YOUR_BUCKET>/runs/tta_full
+=== job ending rc=0 Sun Nov 29 01:16:18 UTC 2026 ===

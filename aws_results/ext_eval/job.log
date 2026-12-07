@@ -1,0 +1,67 @@
+=== job ext_eval starting Sun Dec  6 00:18:10 UTC 2026 ===
+Shutdown scheduled for Sun 2026-12-06 03:18:10 UTC, use 'shutdown -c' to cancel.
+python: /opt/pytorch/bin/python
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+torch 2.14.1+cu130 cuda True Tesla T4
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+transformers 4.57.6 | torchvision 0.29.2+cu132 | sklearn 1.9.1
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+pre-resized 10015 images -> /data/ham_224 (224x224 PNG)
+verify OK: 64 images x 2 pipelines bit-identical to the original JPEG path
+materialized {'train': 7009, 'val': 1002, 'test': 2004} from splits/ham_lesion_split_s0.csv under /data/ham_lesion
+lesion split: splits/ham_lesion_split_s0.csv
+custom job command:
+# Job body: third-party checkpoint corner-fill study
+"$PY" -m pip install --quiet --disable-pip-version-check safetensors huggingface_hub
+"$PY" scripts/eval_third_party.py --test-dir /data/ham_lesion/test --raw-dir /data/ham_raw --out out/metrics.json
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+Matplotlib is building the font cache; this may take a moment.
+test: 2004 images, 24 angles, models ['ext_effb0', 'ext_vitb', 'ext_vitl', 'ext_convnextv2l']
+
+== ext_effb0 adeIaide/skin-lesion-7class-efficientnet@b5ebe73c [500s]
+   protocol          acc0  RRDmax  worst obl-card  agree
+   mean_nearest     95.56   11.54  84.53    -4.22  0.912
+   black_nearest    95.56    7.42  88.47    -0.70  0.943
+   black_bilinear   95.56    7.00  88.87    -2.73  0.925
+   black_bicubic    95.56    5.27  90.52    -0.85  0.942
+   disk_bilinear    94.81   11.84  83.58    -7.30  0.893
+   white_nearest    95.56    8.83  87.13    -3.07  0.919
+   reflect_nearest  95.56   10.50  85.53    -3.45  0.919
+
+== ext_vitb Anwarkh1/Skin_Cancer-Image_Classification@e37ebda4 [785s]
+   protocol          acc0  RRDmax  worst obl-card  agree
+   mean_nearest     83.08   14.83  70.76    -3.79  0.845
+   black_nearest    83.08   12.67  72.55    -1.54  0.859
+   black_bilinear   83.08   11.77  73.30    -0.97  0.863
+   black_bicubic    83.08   11.47  73.55    -0.55  0.865
+   disk_bilinear    80.09   10.16  71.96    -0.17  0.876
+   white_nearest    83.08   11.59  73.45    -1.36  0.858
+   reflect_nearest  83.08   11.41  73.60    -0.42  0.865
+
+== ext_vitl Kuldeepmishra3/vit-large-skin-cancer-ham10000@21cb7e39 [2306s]
+   protocol          acc0  RRDmax  worst obl-card  agree
+   mean_nearest     92.81    4.68  88.47    -1.19  0.922
+   black_nearest    92.81    2.63  90.37    +0.11  0.931
+   black_bilinear   92.81    3.66  89.42    -0.67  0.926
+   black_bicubic    92.81    3.60  89.47    -0.48  0.928
+   disk_bilinear    90.92    3.40  87.82    -0.54  0.931
+   white_nearest    92.81    3.39  89.67    -0.39  0.927
+   reflect_nearest  92.81    4.73  88.42    -1.00  0.921
+
+== ext_convnextv2l ALM-AHME/convnextv2-large-1k-224-finetuned-Lesion-Classification-HAM10000-AH-60-20-20@1e8c96ff [3257s]
+   protocol          acc0  RRDmax  worst obl-card  agree
+   mean_nearest     71.36    1.19  70.51    +4.00  0.854
+   black_nearest    71.36    1.19  70.51    +5.59  0.810
+   black_bilinear   71.36    2.38  69.66    +3.05  0.842
+   black_bicubic    71.36    2.10  69.86    +2.87  0.840
+   disk_bilinear    67.86    2.50  66.17    +0.08  0.854
+   white_nearest    71.36    1.19  70.51    +7.09  0.829
+   reflect_nearest  71.36    1.54  70.26    +1.41  0.856
+
+wrote out/metrics.json
+results uploaded to s3://<YOUR_BUCKET>/runs/ext_eval
+=== job ending rc=0 Sun Dec  6 02:20:22 UTC 2026 ===

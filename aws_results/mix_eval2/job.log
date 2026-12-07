@@ -1,0 +1,156 @@
+=== job mix_eval2 starting Sat Dec  5 17:24:09 UTC 2026 ===
+Shutdown scheduled for Sat 2026-12-05 21:24:09 UTC, use 'shutdown -c' to cancel.
+python: /opt/pytorch/bin/python
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+torch 2.14.1+cu130 cuda True Tesla T4
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+transformers 4.57.6 | torchvision 0.29.2+cu132 | sklearn 1.9.1
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+pre-resized 10015 images -> /data/ham_224 (224x224 PNG)
+verify OK: 64 images x 2 pipelines bit-identical to the original JPEG path
+materialized {'train': 7009, 'val': 1002, 'test': 2004} from splits/ham_lesion_split_s0.csv under /data/ham_lesion
+lesion split: splits/ham_lesion_split_s0.csv
+custom job command:
+# Job body: STN control arms evaluation
+RUN_ARGS=""
+for rm in stnmix_s4:fusion-stn stnmix_s5:fusion-stn nostnmix_s4:fusion nostnmix_s5:fusion rfillmix_s4:fusion rfillmix_s5:fusion; do
+  r=${rm%%:*}; m=${rm##*:}
+  aws s3 cp "s3://$BUCKET/runs/$r/best.pth" "ckpt/$r.pth" --only-show-errors
+  RUN_ARGS="$RUN_ARGS --run $r=$m=ckpt/$r.pth"
+done
+# shellcheck disable=SC2086
+"$PY" scripts/eval_rotation_protocols.py --test-dir /data/ham_lesion/test \
+  --protocols mean_nearest black_nearest black_bilinear black_bicubic disk_bilinear white_nearest reflect_nearest \
+  $RUN_ARGS --out out/protocols.json
+# shellcheck disable=SC2086
+"$PY" scripts/eval_probs.py --test-dir /data/ham_lesion/test $RUN_ARGS --out out/probs.json
+AFF_ARGS=""
+for r in stnmix_s4 stnmix_s5; do
+  [ -f "ckpt/$r.pth" ] || aws s3 cp "s3://$BUCKET/runs/$r/best.pth" "ckpt/$r.pth" --only-show-errors
+  AFF_ARGS="$AFF_ARGS --run $r=ckpt/$r.pth"
+done
+# shellcheck disable=SC2086
+"$PY" scripts/stn_affine_analysis.py --test-dir /data/ham_lesion/test $AFF_ARGS --out out/stn_affine.json
+"$PY" -c "import json; json.dump({k: json.load(open(f'out/{k}.json')) for k in ('protocols','probs','stn_affine')}, open('out/metrics.json','w'), indent=1); print('merged')"
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+Matplotlib is building the font cache; this may take a moment.
+test: 2004 images, 24 angles, protocols ['mean_nearest', 'black_nearest', 'black_bilinear', 'black_bicubic', 'disk_bilinear', 'white_nearest', 'reflect_nearest'], tta []
+Downloading: "https://github.com/lukemelas/EfficientNet-PyTorch/releases/download/1.0/efficientnet-b0-355c32eb.pth" to /root/.cache/torch/hub/checkpoints/efficientnet-b0-355c32eb.pth
+  0%|          | 0.00/20.4M [00:00<?, ?B/s] 88%|████████▊ | 17.9M/20.4M [00:00<00:00, 187MB/s]100%|██████████| 20.4M/20.4M [00:00<00:00, 195MB/s]
+Loaded pretrained weights for efficientnet-b0
+
+== stnmix_s4 (fusion-stn) [1165s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     81.94   55.97  36.08  81.55  40.54   -41.01  0.519
+   black_nearest    81.94    3.29  79.24  81.55  80.82    -0.74  0.890
+   black_bilinear   81.94    7.06  76.15  81.54  79.85    -1.69  0.880
+   black_bicubic    81.94    2.74  79.69  81.55  80.93    -0.62  0.892
+   disk_bilinear    81.29    2.33  79.39  81.17  80.19    -0.98  0.899
+   white_nearest    81.94    7.13  76.10  81.55  77.71    -3.84  0.859
+   reflect_nearest  81.94    3.71  78.89  81.55  79.97    -1.58  0.893
+Loaded pretrained weights for efficientnet-b0
+
+== stnmix_s5 (fusion-stn) [1124s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     81.74   71.67  23.15  82.37  25.51   -56.86  0.398
+   black_nearest    81.74   -0.18  81.74  82.37  83.44    +1.07  0.908
+   black_bilinear   81.74   -0.18  81.74  82.37  82.86    +0.49  0.896
+   black_bicubic    81.74   -0.18  81.74  82.37  83.47    +1.10  0.905
+   disk_bilinear    82.58    1.57  81.29  82.88  82.32    -0.56  0.912
+   white_nearest    81.74    7.75  75.40  82.39  77.60    -4.78  0.860
+   reflect_nearest  81.74    0.85  81.04  82.37  81.63    -0.74  0.908
+Loaded pretrained weights for efficientnet-b0
+
+== nostnmix_s4 (fusion) [1080s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     79.24   46.85  42.12  78.76  48.97   -29.79  0.613
+   black_nearest    79.24    1.45  78.09  78.76  79.82    +1.06  0.882
+   black_bilinear   79.24    9.01  72.11  78.76  75.94    -2.82  0.833
+   black_bicubic    79.24    1.76  77.84  78.74  78.68    -0.06  0.867
+   disk_bilinear    78.84    2.34  77.00  77.68  77.86    +0.18  0.898
+   white_nearest    79.24   12.97  68.96  78.76  71.17    -7.59  0.815
+   reflect_nearest  79.24    2.96  76.90  78.76  77.56    -1.19  0.878
+Loaded pretrained weights for efficientnet-b0
+
+== nostnmix_s5 (fusion) [1083s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     81.44   54.78  36.83  81.40  40.63   -40.78  0.519
+   black_nearest    81.44    0.31  81.19  81.40  82.25    +0.85  0.905
+   black_bilinear   81.44   76.47  19.16  81.40  28.09   -53.31  0.410
+   black_bicubic    81.44   71.45  23.25  81.40  58.77   -22.63  0.694
+   disk_bilinear    81.89    0.67  81.34  82.37  81.91    -0.46  0.914
+   white_nearest    81.44   17.10  67.51  81.40  70.84   -10.56  0.806
+   reflect_nearest  81.44    2.21  79.64  81.40  80.37    -1.03  0.904
+Loaded pretrained weights for efficientnet-b0
+
+== rfillmix_s4 (fusion) [1084s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     80.44   -0.12  80.44  81.05  81.31    +0.26  0.901
+   black_nearest    80.44   -0.25  80.44  81.05  81.21    +0.16  0.899
+   black_bilinear   80.44   -0.25  80.44  81.05  81.20    +0.14  0.886
+   black_bicubic    80.44   -0.25  80.44  81.05  81.72    +0.67  0.898
+   disk_bilinear    81.74    1.71  80.34  81.87  80.82    -1.05  0.902
+   white_nearest    80.44    1.12  79.54  81.05  80.54    -0.51  0.895
+   reflect_nearest  80.44    1.61  79.14  81.05  80.07    -0.98  0.897
+Loaded pretrained weights for efficientnet-b0
+
+== rfillmix_s5 (fusion) [1083s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     76.90    3.05  74.55  77.21  76.08    -1.13  0.867
+   black_nearest    76.90    2.86  74.70  77.21  76.18    -1.04  0.864
+   black_bilinear   76.90    3.50  74.20  77.21  75.49    -1.73  0.843
+   black_bicubic    76.90    2.34  75.10  77.21  76.17    -1.04  0.857
+   disk_bilinear    74.00    1.35  73.00  75.18  74.09    -1.09  0.836
+   white_nearest    76.90    0.78  76.30  77.21  77.19    -0.02  0.866
+   reflect_nearest  76.90    2.53  74.95  77.21  75.90    -1.31  0.871
+
+wrote out/protocols.json
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+Loaded pretrained weights for efficientnet-b0
+stnmix_s4      acc  82.24  mean max-prob  66.40
+Loaded pretrained weights for efficientnet-b0
+stnmix_s5      acc  81.69  mean max-prob  65.85
+Loaded pretrained weights for efficientnet-b0
+nostnmix_s4    acc  79.24  mean max-prob  60.62
+Loaded pretrained weights for efficientnet-b0
+nostnmix_s5    acc  81.49  mean max-prob  61.77
+Loaded pretrained weights for efficientnet-b0
+rfillmix_s4    acc  80.44  mean max-prob  63.37
+Loaded pretrained weights for efficientnet-b0
+rfillmix_s5    acc  76.80  mean max-prob  62.66
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+Loaded pretrained weights for efficientnet-b0
+
+== stnmix_s4: circular corr(input angle, STN rotation) = +0.002
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                 0.19        0.19  1.005  0.039  0.015
+       45                 0.19        0.19  1.005  0.039  0.015
+       90                 0.19        0.19  1.005  0.039  0.015
+      135                 0.19        0.19  1.005  0.039  0.015
+      180                 0.19        0.19  1.005  0.039  0.015
+      225                 0.19        0.19  1.005  0.039  0.015
+      270                 0.19        0.19  1.005  0.039  0.015
+      315                 0.19        0.19  1.005  0.039  0.015
+Loaded pretrained weights for efficientnet-b0
+
+== stnmix_s5: circular corr(input angle, STN rotation) = +0.001
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                -1.67        1.67  0.973  0.077  0.059
+       45                -1.67        1.67  0.973  0.077  0.059
+       90                -1.67        1.67  0.973  0.077  0.059
+      135                -1.67        1.67  0.973  0.077  0.059
+      180                -1.67        1.67  0.973  0.077  0.059
+      225                -1.67        1.67  0.973  0.077  0.059
+      270                -1.67        1.67  0.973  0.077  0.059
+      315                -1.67        1.67  0.973  0.077  0.059
+
+wrote out/stn_affine.json
+merged
+results uploaded to s3://<YOUR_BUCKET>/runs/mix_eval2
+=== job ending rc=0 Sat Dec  5 19:25:52 UTC 2026 ===

@@ -1,0 +1,226 @@
+=== job rotation_protocols starting Fri Nov 27 12:14:11 UTC 2026 ===
+Shutdown scheduled for Fri 2026-11-27 16:14:11 UTC, use 'shutdown -c' to cancel.
+python: /opt/pytorch/bin/python
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+torch 2.14.1+cu130 cuda True Tesla T4
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+transformers 4.57.6 | torchvision 0.29.2+cu132 | sklearn 1.9.1
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+pre-resized 10015 images -> /data/ham_224 (224x224 PNG)
+verify OK: 64 images x 2 pipelines bit-identical to the original JPEG path
+materialized {'train': 7009, 'val': 1002, 'test': 2004} from splits/ham_lesion_split_s0.csv under /data/ham_lesion
+custom job command:
+RUNS="full_s1_tf4:fusion-stn full_s2:fusion-stn full_s3:fusion-stn full_s4:fusion-stn full_s5:fusion-stn vit_s1:vit vit_s2:vit vit_s3:vit vit_s4:vit vit_s5:vit stnmix_s1:fusion-stn stnmix_s2:fusion-stn nostnmix_s1:fusion nostnmix_s2:fusion"
+for rm in $RUNS; do
+  r=${rm%%:*}; m=${rm##*:}
+  aws s3 cp "s3://$BUCKET/runs/$r/best.pth" ckpt/eval.pth --only-show-errors
+  "$PY" scripts/eval_rotation_protocols.py --test-dir /data/ham_lesion/test --run "$r=$m=ckpt/eval.pth" --out "out/proto_$r.json"
+  rm -f ckpt/eval.pth
+  aws s3 sync out "s3://$BUCKET/runs/rotation_protocols/out" --only-show-errors
+done
+"$PY" -c "import json,glob; R={}; [R.update(json.load(open(f))[\"runs\"]) for f in sorted(glob.glob(\"out/proto_*.json\"))]; d=json.load(open(sorted(glob.glob(\"out/proto_*.json\"))[0])); d[\"runs\"]=R; json.dump(d, open(\"out/metrics.json\",\"w\"), indent=1); print(\"merged\", len(R), \"runs\")"
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+Matplotlib is building the font cache; this may take a moment.
+test: 2004 images, 24 angles, protocols ['mean_nearest', 'black_nearest', 'black_bilinear', 'black_bicubic', 'disk_bilinear']
+Downloading: "https://github.com/lukemelas/EfficientNet-PyTorch/releases/download/1.0/efficientnet-b0-355c32eb.pth" to /root/.cache/torch/hub/checkpoints/efficientnet-b0-355c32eb.pth
+  0%|          | 0.00/20.4M [00:00<?, ?B/s]100%|██████████| 20.4M/20.4M [00:00<00:00, 489MB/s]
+Loaded pretrained weights for efficientnet-b0
+
+== full_s1_tf4 (fusion-stn) [873s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     81.74    2.50  79.69  81.90  80.72    -1.19  0.899
+   black_nearest    81.74    0.61  81.24  81.90  81.82    -0.09  0.905
+   black_bilinear   81.74    1.53  80.49  81.90  81.26    -0.64  0.893
+   black_bicubic    81.74    0.61  81.24  81.90  81.95    +0.04  0.904
+   disk_bilinear    81.99    1.77  80.54  82.00  81.02    -0.98  0.907
+
+wrote out/proto_full_s1_tf4.json
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+test: 2004 images, 24 angles, protocols ['mean_nearest', 'black_nearest', 'black_bilinear', 'black_bicubic', 'disk_bilinear']
+Loaded pretrained weights for efficientnet-b0
+
+== full_s2 (fusion-stn) [820s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     82.49    3.45  79.64  81.95  81.14    -0.82  0.901
+   black_nearest    82.49    2.00  80.84  81.95  81.91    -0.04  0.897
+   black_bilinear   82.49    2.06  80.79  81.92  81.66    -0.26  0.889
+   black_bicubic    82.49    1.63  81.14  81.92  82.16    +0.24  0.899
+   disk_bilinear    82.93    3.31  80.19  81.84  81.56    -0.28  0.904
+
+wrote out/proto_full_s2.json
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+test: 2004 images, 24 angles, protocols ['mean_nearest', 'black_nearest', 'black_bilinear', 'black_bicubic', 'disk_bilinear']
+Loaded pretrained weights for efficientnet-b0
+
+== full_s3 (fusion-stn) [819s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     80.74    2.35  78.84  81.45  80.13    -1.32  0.885
+   black_nearest    80.74    0.37  80.44  81.45  81.32    -0.13  0.885
+   black_bilinear   80.74    0.31  80.49  81.45  81.16    -0.29  0.877
+   black_bicubic    80.74   -0.25  80.74  81.45  81.64    +0.18  0.886
+   disk_bilinear    81.04    2.22  79.24  81.19  80.00    -1.19  0.893
+
+wrote out/proto_full_s3.json
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+test: 2004 images, 24 angles, protocols ['mean_nearest', 'black_nearest', 'black_bilinear', 'black_bicubic', 'disk_bilinear']
+Loaded pretrained weights for efficientnet-b0
+
+== full_s4 (fusion-stn) [819s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     82.63    1.81  81.14  82.47  81.93    -0.54  0.909
+   black_nearest    82.63    1.81  81.14  82.47  82.05    -0.42  0.913
+   black_bilinear   82.63    2.29  80.74  82.47  81.22    -1.25  0.908
+   black_bicubic    82.63    1.81  81.14  82.50  82.02    -0.48  0.916
+   disk_bilinear    81.54    1.53  80.29  81.95  81.03    -0.92  0.907
+
+wrote out/proto_full_s4.json
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+test: 2004 images, 24 angles, protocols ['mean_nearest', 'black_nearest', 'black_bilinear', 'black_bicubic', 'disk_bilinear']
+Loaded pretrained weights for efficientnet-b0
+
+== full_s5 (fusion-stn) [818s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     82.14    1.82  80.64  82.05  81.35    -0.71  0.910
+   black_nearest    82.14    0.91  81.39  82.05  81.96    -0.09  0.918
+   black_bilinear   82.14    2.00  80.49  82.05  81.16    -0.90  0.915
+   black_bicubic    82.14    0.91  81.39  82.05  82.11    +0.05  0.920
+   disk_bilinear    81.64    2.51  79.59  81.52  80.52    -1.00  0.913
+
+wrote out/proto_full_s5.json
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+test: 2004 images, 24 angles, protocols ['mean_nearest', 'black_nearest', 'black_bilinear', 'black_bicubic', 'disk_bilinear']
+Loaded pretrained weights for efficientnet-b0
+
+== vit_s1 (vit) [568s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     80.24    2.30  78.39  80.06  79.51    -0.55  0.894
+   black_nearest    80.24    0.44  79.89  80.06  80.54    +0.48  0.904
+   black_bilinear   80.24    0.62  79.74  80.06  80.34    +0.28  0.903
+   black_bicubic    80.24    0.37  79.94  80.06  80.72    +0.67  0.905
+   disk_bilinear    79.79    0.75  79.19  80.01  79.78    -0.22  0.910
+
+wrote out/proto_vit_s1.json
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+test: 2004 images, 24 angles, protocols ['mean_nearest', 'black_nearest', 'black_bilinear', 'black_bicubic', 'disk_bilinear']
+Loaded pretrained weights for efficientnet-b0
+
+== vit_s2 (vit) [568s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     79.94    1.19  78.99  80.32  79.68    -0.64  0.894
+   black_nearest    79.94    0.31  79.69  80.32  80.31    -0.01  0.900
+   black_bilinear   79.94    0.12  79.84  80.34  80.28    -0.06  0.900
+   black_bicubic    79.94    0.25  79.74  80.32  80.36    +0.04  0.900
+   disk_bilinear    79.84    0.44  79.49  80.24  80.13    -0.11  0.912
+
+wrote out/proto_vit_s2.json
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+test: 2004 images, 24 angles, protocols ['mean_nearest', 'black_nearest', 'black_bilinear', 'black_bicubic', 'disk_bilinear']
+Loaded pretrained weights for efficientnet-b0
+
+== vit_s3 (vit) [568s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     82.04    1.70  80.64  82.00  81.40    -0.60  0.908
+   black_nearest    82.04    0.43  81.69  82.00  82.43    +0.42  0.913
+   black_bilinear   82.04    0.36  81.74  82.00  82.42    +0.42  0.913
+   black_bicubic    82.04    0.61  81.54  82.00  82.47    +0.46  0.915
+   disk_bilinear    81.59    0.12  81.49  82.22  82.16    -0.06  0.917
+
+wrote out/proto_vit_s3.json
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+test: 2004 images, 24 angles, protocols ['mean_nearest', 'black_nearest', 'black_bilinear', 'black_bicubic', 'disk_bilinear']
+Loaded pretrained weights for efficientnet-b0
+
+== vit_s4 (vit) [568s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     79.29    1.70  77.94  79.61  78.38    -1.22  0.892
+   black_nearest    79.29   -0.06  79.29  79.61  80.42    +0.81  0.905
+   black_bilinear   79.29   -0.06  79.29  79.61  80.40    +0.79  0.905
+   black_bicubic    79.29   -0.06  79.29  79.61  80.40    +0.80  0.905
+   disk_bilinear    80.39    0.81  79.74  80.37  80.37    -0.00  0.911
+
+wrote out/proto_vit_s4.json
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+test: 2004 images, 24 angles, protocols ['mean_nearest', 'black_nearest', 'black_bilinear', 'black_bicubic', 'disk_bilinear']
+Loaded pretrained weights for efficientnet-b0
+
+== vit_s5 (vit) [568s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     81.69    1.22  80.69  81.90  81.20    -0.71  0.905
+   black_nearest    81.69    0.55  81.24  81.90  82.02    +0.12  0.917
+   black_bilinear   81.69    0.92  80.94  81.90  81.80    -0.10  0.916
+   black_bicubic    81.69    0.24  81.49  81.90  82.06    +0.16  0.916
+   disk_bilinear    81.94    1.46  80.74  81.84  81.41    -0.43  0.921
+
+wrote out/proto_vit_s5.json
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+test: 2004 images, 24 angles, protocols ['mean_nearest', 'black_nearest', 'black_bilinear', 'black_bicubic', 'disk_bilinear']
+Loaded pretrained weights for efficientnet-b0
+
+== stnmix_s1 (fusion-stn) [819s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     81.39   67.75  26.25  81.50  32.50   -49.01  0.444
+   black_nearest    81.39    0.74  80.79  81.50  82.57    +1.07  0.904
+   black_bilinear   81.39   19.50  65.52  81.50  74.44    -7.06  0.828
+   black_bicubic    81.39    0.74  80.79  81.50  82.28    +0.78  0.899
+   disk_bilinear    82.24    1.40  81.09  82.32  81.81    -0.50  0.914
+
+wrote out/proto_stnmix_s1.json
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+test: 2004 images, 24 angles, protocols ['mean_nearest', 'black_nearest', 'black_bilinear', 'black_bicubic', 'disk_bilinear']
+Loaded pretrained weights for efficientnet-b0
+
+== stnmix_s2 (fusion-stn) [818s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     74.30   18.27  60.73  74.18  66.38    -7.81  0.811
+   black_nearest    74.30    1.48  73.20  74.18  74.15    -0.03  0.865
+   black_bilinear   74.30    2.22  72.65  74.18  73.54    -0.64  0.843
+   black_bicubic    74.30    2.42  72.50  74.18  73.75    -0.44  0.861
+   disk_bilinear    74.05    2.02  72.55  73.17  73.18    +0.01  0.869
+
+wrote out/proto_stnmix_s2.json
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+test: 2004 images, 24 angles, protocols ['mean_nearest', 'black_nearest', 'black_bilinear', 'black_bicubic', 'disk_bilinear']
+Loaded pretrained weights for efficientnet-b0
+
+== nostnmix_s1 (fusion) [786s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     79.79   39.34  48.40  79.47  52.32   -27.16  0.625
+   black_nearest    79.79    0.69  79.24  79.47  81.14    +1.67  0.896
+   black_bilinear   79.79   55.66  35.38  79.47  48.24   -31.24  0.582
+   black_bicubic    79.79   43.34  45.21  79.47  67.06   -12.41  0.764
+   disk_bilinear    81.29    1.72  79.89  80.84  80.41    -0.43  0.918
+
+wrote out/proto_nostnmix_s1.json
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+test: 2004 images, 24 angles, protocols ['mean_nearest', 'black_nearest', 'black_bilinear', 'black_bicubic', 'disk_bilinear']
+Loaded pretrained weights for efficientnet-b0
+
+== nostnmix_s2 (fusion) [787s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     80.39   46.37  43.11  80.79  47.51   -33.27  0.586
+   black_nearest    80.39    0.68  79.84  80.79  82.39    +1.60  0.901
+   black_bilinear   80.39   67.10  26.45  80.79  32.33   -48.46  0.441
+   black_bicubic    80.39   60.15  32.04  80.79  60.67   -20.12  0.701
+   disk_bilinear    82.24    2.06  80.54  82.12  81.36    -0.76  0.922
+
+wrote out/proto_nostnmix_s2.json
+merged 14 runs
+results uploaded to s3://<YOUR_BUCKET>/runs/rotation_protocols
+=== job ending rc=0 Fri Nov 27 15:18:13 UTC 2026 ===

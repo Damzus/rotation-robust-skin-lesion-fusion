@@ -1,0 +1,44 @@
+{
+ "classes": [
+  "akiec",
+  "bcc",
+  "bkl",
+  "df",
+  "mel",
+  "nv",
+  "vasc"
+ ],
+ "n": 2004,
+ "runs": {
+  "nostn_s1": {
+   "mode": "fusion",
+   "acc": 79.64071856287424,
+   "mean_conf": 70.00057983398438
+  },
+  "nostn_s2": {
+   "mode": "fusion",
+   "acc": 75.94810379241517,
+   "mean_conf": 72.72980499267578
+  },
+  "nostn_s3": {
+   "mode": "fusion",
+   "acc": 81.93612774451098,
+   "mean_conf": 70.8114242553711
+  },
+  "sharedaug_s1": {
+   "mode": "fusion-stn",
+   "acc": 81.437125748503,
+   "mean_conf": 70.11381530761719
+  },
+  "sharedaug_s2": {
+   "mode": "fusion-stn",
+   "acc": 80.7884231536926,
+   "mean_conf": 69.75421905517578
+  },
+  "sharedaug_s3": {
+   "mode": "fusion-stn",
+   "acc": 82.33532934131736,
+   "mean_conf": 69.38029479980469
+  }
+ }
+}

@@ -1,0 +1,70 @@
+=== job external_b starting Fri Nov 27 13:42:09 UTC 2026 ===
+Shutdown scheduled for Fri 2026-11-27 16:42:09 UTC, use 'shutdown -c' to cancel.
+python: /opt/pytorch/bin/python
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+torch 2.14.1+cu130 cuda True Tesla T4
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+transformers 4.57.6 | torchvision 0.29.2+cu132 | sklearn 1.9.1
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+pre-resized 10015 images -> /data/ham_224 (224x224 PNG)
+verify OK: 64 images x 2 pipelines bit-identical to the original JPEG path
+materialized {'train': 7009, 'val': 1002, 'test': 2004} from splits/ham_lesion_split_s0.csv under /data/ham_lesion
+custom job command:
+# Job body for zero-shot external evaluation. Replace full_s4:fusion-stn full_s5:fusion-stn vit_s3:vit vit_s4:vit vit_s5:vit with "name:mode ..." before launching, e.g.
+#   python aws/launch_job.py launch external_a --max-hours 3 \
+#     --cmd "$(sed 's/full_s4:fusion-stn full_s5:fusion-stn vit_s3:vit vit_s4:vit vit_s5:vit/full_s1_tf4:fusion-stn vit_s1:vit/' aws/jobs/external_eval.sh)"
+aws s3 sync "s3://$BUCKET/data/external/isic2019_ext_224" /data/ext/isic2019 --only-show-errors
+aws s3 sync "s3://$BUCKET/data/external/isic2020_ext_224" /data/ext/isic2020 --only-show-errors
+RUN_ARGS=""
+for rm in full_s4:fusion-stn full_s5:fusion-stn vit_s3:vit vit_s4:vit vit_s5:vit; do
+  r=${rm%%:*}; m=${rm##*:}
+  aws s3 cp "s3://$BUCKET/runs/$r/best.pth" "ckpt/$r.pth" --only-show-errors
+  RUN_ARGS="$RUN_ARGS --run $r=$m=ckpt/$r.pth"
+done
+# shellcheck disable=SC2086
+"$PY" scripts/eval_external_gpu.py --data isic2019=/data/ext/isic2019 --data isic2020=/data/ext/isic2020 \
+  $RUN_ARGS --angles 0 15 30 45 60 75 90 --out out/metrics.json
+rm -f ckpt/*.pth
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+Matplotlib is building the font cache; this may take a moment.
+isic2019: 15316 images, classes ['akiec', 'bcc', 'bkl', 'df', 'mel', 'nv', 'vasc']
+isic2020: 5956 images, classes ['bkl', 'mel', 'nv']
+Downloading: "https://github.com/lukemelas/EfficientNet-PyTorch/releases/download/1.0/efficientnet-b0-355c32eb.pth" to /root/.cache/torch/hub/checkpoints/efficientnet-b0-355c32eb.pth
+  0%|          | 0.00/20.4M [00:00<?, ?B/s]100%|██████████| 20.4M/20.4M [00:00<00:00, 300MB/s]
+Loaded pretrained weights for efficientnet-b0
+  full_s4      isic2019  mean_nearest   acc0  56.71  bal0  43.72  melAUC0 0.758  RRDmax  0.68  agree 0.838
+  full_s4      isic2019  black_nearest  acc0  56.71  bal0  43.72  melAUC0 0.758  RRDmax  0.68  agree 0.838
+  full_s4      isic2020  mean_nearest   acc0  88.75  bal0  54.64  melAUC0 0.582  RRDmax  0.44  agree 0.969
+  full_s4      isic2020  black_nearest  acc0  88.75  bal0  54.64  melAUC0 0.582  RRDmax  0.44  agree 0.972
+== full_s4 done [1025s]
+Loaded pretrained weights for efficientnet-b0
+  full_s5      isic2019  mean_nearest   acc0  54.54  bal0  40.09  melAUC0 0.714  RRDmax  0.50  agree 0.853
+  full_s5      isic2019  black_nearest  acc0  54.54  bal0  40.09  melAUC0 0.714  RRDmax  0.50  agree 0.848
+  full_s5      isic2020  mean_nearest   acc0  88.58  bal0  51.00  melAUC0 0.542  RRDmax  0.30  agree 0.975
+  full_s5      isic2020  black_nearest  acc0  88.58  bal0  51.00  melAUC0 0.542  RRDmax  0.30  agree 0.975
+== full_s5 done [982s]
+Loaded pretrained weights for efficientnet-b0
+  vit_s3       isic2019  mean_nearest   acc0  55.06  bal0  40.45  melAUC0 0.758  RRDmax  2.12  agree 0.837
+  vit_s3       isic2019  black_nearest  acc0  55.06  bal0  40.45  melAUC0 0.758  RRDmax  0.36  agree 0.845
+  vit_s3       isic2020  mean_nearest   acc0  89.15  bal0  55.26  melAUC0 0.627  RRDmax  0.58  agree 0.969
+  vit_s3       isic2020  black_nearest  acc0  89.15  bal0  55.26  melAUC0 0.627  RRDmax  0.94  agree 0.970
+== vit_s3 done [674s]
+Loaded pretrained weights for efficientnet-b0
+  vit_s4       isic2019  mean_nearest   acc0  54.10  bal0  45.46  melAUC0 0.755  RRDmax  1.19  agree 0.821
+  vit_s4       isic2019  black_nearest  acc0  54.10  bal0  45.46  melAUC0 0.755  RRDmax  1.23  agree 0.826
+  vit_s4       isic2020  mean_nearest   acc0  88.90  bal0  58.34  melAUC0 0.719  RRDmax  0.74  agree 0.965
+  vit_s4       isic2020  black_nearest  acc0  88.90  bal0  58.34  melAUC0 0.719  RRDmax  0.72  agree 0.970
+== vit_s4 done [674s]
+Loaded pretrained weights for efficientnet-b0
+  vit_s5       isic2019  mean_nearest   acc0  55.52  bal0  43.82  melAUC0 0.736  RRDmax  1.96  agree 0.844
+  vit_s5       isic2019  black_nearest  acc0  55.52  bal0  43.82  melAUC0 0.736  RRDmax  0.76  agree 0.851
+  vit_s5       isic2020  mean_nearest   acc0  89.27  bal0  53.17  melAUC0 0.683  RRDmax  0.39  agree 0.975
+  vit_s5       isic2020  black_nearest  acc0  89.27  bal0  53.17  melAUC0 0.683  RRDmax  0.39  agree 0.975
+== vit_s5 done [674s]
+wrote out/metrics.json
+results uploaded to s3://<YOUR_BUCKET>/runs/external_b
+=== job ending rc=0 Fri Nov 27 14:59:54 UTC 2026 ===

@@ -1,7 +1,8 @@
 cff-version: 1.2.0
 title: >-
-  Rotation-Robust Skin Lesion Classification Using Gated
-  EfficientNet-Vision Transformer Fusion
+  Lesion Leakage, Corner Fill and Shortcut Cues: A Leak-Free
+  Re-Evaluation of Rotation Robustness in Hybrid CNN-Transformer
+  Dermoscopic Classifiers (code, splits and stored predictions)
 message: >-
   If you use this software, please cite both the software and the
   associated manuscript.
@@ -26,6 +27,8 @@ authors:
 repository-code: >-
   https://github.com/Damzus/rotation-robust-skin-lesion-fusion
 license: MIT
+version: 2.0.0
+date-released: '2026-12-07'
 keywords:
   - dermoscopy
   - skin lesion classification
@@ -35,9 +38,11 @@ keywords:
   - feature fusion
   - spatial transformer network
   - model calibration
+  - data leakage
+  - evaluation methodology
 abstract: >-
-  Reference implementation of a rotation-robust dermoscopic
-  classification pipeline combining a shared spatial transformer
-  network with gated EfficientNet-B0 / ViT-B/16 feature fusion, and
-  the controlled experiments attributing its orientation stability to
-  training-time rotation augmentation rather than to the architecture.
+  Code, lesion-grouped HAM10000 splits, literature and released-code
+  audit tables and stored per-image predictions for a leak-free,
+  multi-seed re-evaluation of rotation robustness in dermoscopic
+  classifiers, including the effect of the corner fill of rotated
+  test images and a randomised-fill training remedy.

@@ -1,0 +1,115 @@
+=== job proto_gen starting Sat Nov 28 23:48:53 UTC 2026 ===
+Shutdown scheduled for Sun 2026-11-29 03:48:53 UTC, use 'shutdown -c' to cancel.
+python: /opt/pytorch/bin/python
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+torch 2.14.1+cu130 cuda True Tesla T4
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+transformers 4.57.6 | torchvision 0.29.2+cu132 | sklearn 1.9.1
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+pre-resized 10015 images -> /data/ham_224 (224x224 PNG)
+verify OK: 64 images x 2 pipelines bit-identical to the original JPEG path
+materialized {'train': 7009, 'val': 1002, 'test': 2004} from splits/ham_lesion_split_s0.csv under /data/ham_lesion
+custom job command:
+# Job body: five-protocol rotation study for arbitrary checkpoints. Replace resnet_s1:resnet50 resnet_s2:resnet50 resnet_s3:resnet50 effnet_s1:effnet effnet_s2:effnet effnet_s3:effnet noaug_s1:fusion-stn noaug_s2:fusion-stn noaug_s3:fusion-stn with "name:mode ...".
+#   python aws/launch_job.py launch proto_gen --max-hours 4 --cmd "$(sed 's/resnet_s1:resnet50 resnet_s2:resnet50 resnet_s3:resnet50 effnet_s1:effnet effnet_s2:effnet effnet_s3:effnet noaug_s1:fusion-stn noaug_s2:fusion-stn noaug_s3:fusion-stn/resnet_s1:resnet50/' aws/jobs/protocols.sh)"
+RUN_ARGS=""
+for rm in resnet_s1:resnet50 resnet_s2:resnet50 resnet_s3:resnet50 effnet_s1:effnet effnet_s2:effnet effnet_s3:effnet noaug_s1:fusion-stn noaug_s2:fusion-stn noaug_s3:fusion-stn; do
+  r=${rm%%:*}; m=${rm##*:}
+  aws s3 cp "s3://$BUCKET/runs/$r/best.pth" "ckpt/$r.pth" --only-show-errors
+  RUN_ARGS="$RUN_ARGS --run $r=$m=ckpt/$r.pth"
+done
+# shellcheck disable=SC2086
+"$PY" scripts/eval_rotation_protocols.py --test-dir /data/ham_lesion/test $RUN_ARGS --out out/metrics.json
+rm -f ckpt/*.pth
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+test: 2004 images, 24 angles, protocols ['mean_nearest', 'black_nearest', 'black_bilinear', 'black_bicubic', 'disk_bilinear'], tta []
+Downloading: "https://download.pytorch.org/models/resnet50-11ad3fa6.pth" to /root/.cache/torch/hub/checkpoints/resnet50-11ad3fa6.pth
+  0%|          | 0.00/97.8M [00:00<?, ?B/s] 25%|██▌       | 24.6M/97.8M [00:00<00:00, 258MB/s] 52%|█████▏    | 51.0M/97.8M [00:00<00:00, 269MB/s] 79%|███████▉  | 77.5M/97.8M [00:00<00:00, 273MB/s]100%|██████████| 97.8M/97.8M [00:00<00:00, 272MB/s]
+
+== resnet_s1 (resnet50) [335s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     80.99    3.64  78.04  80.84  79.31    -1.53  0.879
+   black_nearest    80.99    2.90  78.64  80.84  79.75    -1.09  0.880
+   black_bilinear   80.99    4.07  77.69  80.84  78.56    -2.28  0.865
+   black_bicubic    80.99    2.59  78.89  80.84  79.67    -1.17  0.887
+   disk_bilinear    80.44    3.54  77.59  79.86  78.37    -1.49  0.867
+
+== resnet_s2 (resnet50) [312s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     77.84    1.73  76.50  79.56  77.76    -1.80  0.867
+   black_nearest    77.84    1.54  76.65  79.56  77.64    -1.92  0.869
+   black_bilinear   77.84    2.18  76.15  79.57  77.07    -2.50  0.847
+   black_bicubic    77.84    1.15  76.95  79.54  78.00    -1.54  0.876
+   disk_bilinear    76.80    2.21  75.10  78.43  76.32    -2.10  0.841
+
+== resnet_s3 (resnet50) [312s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     79.64    1.07  78.79  79.66  80.03    +0.37  0.885
+   black_nearest    79.64    1.19  78.69  79.66  79.75    +0.09  0.881
+   black_bilinear   79.64    0.88  78.94  79.67  79.63    -0.04  0.870
+   black_bicubic    79.64    0.63  79.14  79.69  80.12    +0.43  0.887
+   disk_bilinear    80.39    2.42  78.44  79.59  79.30    -0.29  0.877
+Downloading: "https://github.com/lukemelas/EfficientNet-PyTorch/releases/download/1.0/efficientnet-b0-355c32eb.pth" to /root/.cache/torch/hub/checkpoints/efficientnet-b0-355c32eb.pth
+  0%|          | 0.00/20.4M [00:00<?, ?B/s] 69%|██████▊   | 14.0M/20.4M [00:00<00:00, 146MB/s]100%|██████████| 20.4M/20.4M [00:00<00:00, 136MB/s]
+Loaded pretrained weights for efficientnet-b0
+
+== effnet_s1 (effnet) [252s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     80.29    3.29  77.64  80.47  78.53    -1.94  0.887
+   black_nearest    80.29    2.61  78.19  80.47  79.34    -1.14  0.893
+   black_bilinear   80.29    3.42  77.54  80.49  78.85    -1.64  0.859
+   black_bicubic    80.29    1.24  79.29  80.47  80.29    -0.18  0.883
+   disk_bilinear    79.14    3.40  76.45  78.66  77.02    -1.64  0.882
+Loaded pretrained weights for efficientnet-b0
+
+== effnet_s2 (effnet) [243s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     79.29    5.35  75.05  79.31  76.34    -2.97  0.873
+   black_nearest    79.29    3.27  76.70  79.31  77.65    -1.66  0.876
+   black_bilinear   79.29    2.64  77.20  79.31  77.99    -1.32  0.814
+   black_bicubic    79.29    1.76  77.89  79.29  78.68    -0.61  0.849
+   disk_bilinear    76.10    4.39  72.75  76.15  74.09    -2.05  0.865
+Loaded pretrained weights for efficientnet-b0
+
+== effnet_s3 (effnet) [243s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     80.69    4.82  76.80  80.29  78.17    -2.12  0.880
+   black_nearest    80.69    0.68  80.14  80.29  80.95    +0.66  0.884
+   black_bilinear   80.69    3.34  77.99  80.27  79.18    -1.09  0.836
+   black_bicubic    80.69    1.24  79.69  80.29  80.88    +0.59  0.867
+   disk_bilinear    79.59    4.39  76.10  79.81  76.79    -3.02  0.887
+Loaded pretrained weights for efficientnet-b0
+
+== noaug_s1 (fusion-stn) [819s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     82.34    8.91  75.00  81.69  77.73    -3.95  0.811
+   black_nearest    82.34    9.15  74.80  81.69  76.69    -4.99  0.800
+   black_bilinear   82.34    5.03  78.19  81.67  79.73    -1.94  0.826
+   black_bicubic    82.34    4.91  78.29  81.70  79.78    -1.93  0.826
+   disk_bilinear    76.80    3.51  74.10  75.32  75.66    +0.35  0.863
+Loaded pretrained weights for efficientnet-b0
+
+== noaug_s2 (fusion-stn) [815s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     81.69    5.07  77.54  80.14  78.95    -1.19  0.822
+   black_nearest    81.69    7.51  75.55  80.14  77.17    -2.97  0.800
+   black_bilinear   81.69    5.56  77.15  80.09  78.61    -1.48  0.816
+   black_bicubic    81.69    5.01  77.59  80.09  78.87    -1.22  0.820
+   disk_bilinear    77.89    7.05  72.41  75.75  74.04    -1.70  0.855
+Loaded pretrained weights for efficientnet-b0
+
+== noaug_s3 (fusion-stn) [817s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     82.68   11.35  73.30  80.41  77.07    -3.33  0.825
+   black_nearest    82.68   11.65  73.05  80.41  76.38    -4.03  0.819
+   black_bilinear   82.68    9.84  74.55  80.47  77.09    -3.38  0.835
+   black_bicubic    82.68    8.57  75.60  80.44  77.80    -2.64  0.840
+   disk_bilinear    76.90    4.48  73.45  75.93  74.42    -1.51  0.870
+
+wrote out/metrics.json
+results uploaded to s3://<YOUR_BUCKET>/runs/proto_gen
+=== job ending rc=0 Sun Nov 29 01:05:32 UTC 2026 ===

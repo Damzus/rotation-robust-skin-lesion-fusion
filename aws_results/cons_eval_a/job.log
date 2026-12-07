@@ -1,0 +1,77 @@
+=== job cons_eval_a starting Sat Nov 28 23:49:03 UTC 2026 ===
+Shutdown scheduled for Sun 2026-11-29 03:49:03 UTC, use 'shutdown -c' to cancel.
+python: /opt/pytorch/bin/python
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+torch 2.14.1+cu130 cuda True Tesla T4
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+transformers 4.57.6 | torchvision 0.29.2+cu132 | sklearn 1.9.1
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+pre-resized 10015 images -> /data/ham_224 (224x224 PNG)
+verify OK: 64 images x 2 pipelines bit-identical to the original JPEG path
+materialized {'train': 7009, 'val': 1002, 'test': 2004} from splits/ham_lesion_split_s0.csv under /data/ham_lesion
+custom job command:
+# Job body: evaluate the leak-free consistency arm and score six-view TTA for both arms.
+#   python aws/launch_job.py launch cons_eval_a --max-hours 4 --cmd "$(sed 's/cons_s1 cons_s3 cons_s4 cons_s5/.../;s/full/full/' aws/jobs/cons_eval.sh)"
+# cons_s1 cons_s3 cons_s4 cons_s5: space-separated run ids; full: "full" (all 5 protocols + TTA) or "tta" (TTA only).
+RUN_ARGS=""
+for r in cons_s1 cons_s3 cons_s4 cons_s5; do
+  aws s3 cp "s3://$BUCKET/runs/$r/best.pth" "ckpt/$r.pth" --only-show-errors
+  RUN_ARGS="$RUN_ARGS --run $r=fusion-stn=ckpt/$r.pth"
+done
+if [ "full" = "tta" ]; then PROTO="--protocols"; else PROTO=""; fi
+# shellcheck disable=SC2086
+"$PY" scripts/eval_rotation_protocols.py --test-dir /data/ham_lesion/test $RUN_ARGS $PROTO \
+  --tta-protocols black_nearest --out out/metrics.json
+rm -f ckpt/*.pth
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+test: 2004 images, 24 angles, protocols ['mean_nearest', 'black_nearest', 'black_bilinear', 'black_bicubic', 'disk_bilinear'], tta ['black_nearest']
+Downloading: "https://github.com/lukemelas/EfficientNet-PyTorch/releases/download/1.0/efficientnet-b0-355c32eb.pth" to /root/.cache/torch/hub/checkpoints/efficientnet-b0-355c32eb.pth
+  0%|          | 0.00/20.4M [00:00<?, ?B/s]100%|██████████| 20.4M/20.4M [00:00<00:00, 265MB/s]
+Loaded pretrained weights for efficientnet-b0
+
+== cons_s1 (fusion-stn) [1760s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     81.89    0.79  81.24  82.20  81.90    -0.30  0.920
+   black_nearest    81.89   -0.18  81.89  82.20  82.51    +0.31  0.919
+   black_bilinear   81.89    1.34  80.79  82.22  81.29    -0.92  0.906
+   black_bicubic    81.89    0.79  81.24  82.22  82.14    -0.08  0.918
+   disk_bilinear    82.09    1.95  80.49  82.40  81.26    -1.14  0.916
+   tta6_black_nearest  82.58    0.12  82.49  82.55  83.15    +0.60  0.959
+Loaded pretrained weights for efficientnet-b0
+
+== cons_s3 (fusion-stn) [1749s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     81.39    0.49  80.99  81.59  81.66    +0.07  0.921
+   black_nearest    81.39    0.06  81.34  81.59  81.88    +0.29  0.921
+   black_bilinear   81.39    0.55  80.94  81.59  81.47    -0.12  0.919
+   black_bicubic    81.39    0.06  81.34  81.59  81.81    +0.23  0.922
+   disk_bilinear    81.04    1.42  79.89  81.24  80.94    -0.30  0.921
+   tta6_black_nearest  82.49    0.97  81.69  82.42  82.37    -0.05  0.958
+Loaded pretrained weights for efficientnet-b0
+
+== cons_s4 (fusion-stn) [1749s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     81.79    0.73  81.19  81.80  81.76    -0.04  0.920
+   black_nearest    81.79    0.67  81.24  81.80  81.94    +0.14  0.918
+   black_bilinear   81.79    1.16  80.84  81.80  81.42    -0.38  0.915
+   black_bicubic    81.79    0.24  81.59  81.80  81.98    +0.18  0.922
+   disk_bilinear    81.59    1.77  80.14  81.77  81.28    -0.48  0.916
+   tta6_black_nearest  82.39    0.91  81.64  82.25  82.49    +0.24  0.953
+Loaded pretrained weights for efficientnet-b0
+
+== cons_s5 (fusion-stn) [1749s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     82.14    2.19  80.34  82.04  81.18    -0.86  0.905
+   black_nearest    82.14    2.07  80.44  82.04  81.75    -0.28  0.908
+   black_bilinear   82.14    1.94  80.54  82.04  81.80    -0.23  0.901
+   black_bicubic    82.14    1.15  81.19  82.02  82.01    -0.01  0.908
+   disk_bilinear    81.54    1.16  80.59  82.07  81.60    -0.47  0.910
+   tta6_black_nearest  82.73    1.09  81.84  83.03  82.59    -0.44  0.949
+
+wrote out/metrics.json
+results uploaded to s3://<YOUR_BUCKET>/runs/cons_eval_a
+=== job ending rc=0 Sun Nov 29 01:53:02 UTC 2026 ===

@@ -1,0 +1,107 @@
+=== job corner_attn starting Sat Nov 28 15:12:02 UTC 2026 ===
+Shutdown scheduled for Sat 2026-11-28 17:12:02 UTC, use 'shutdown -c' to cancel.
+python: /opt/pytorch/bin/python
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+torch 2.14.1+cu130 cuda True Tesla T4
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+transformers 4.57.6 | torchvision 0.29.2+cu132 | sklearn 1.9.1
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+pre-resized 10015 images -> /data/ham_224 (224x224 PNG)
+verify OK: 64 images x 2 pipelines bit-identical to the original JPEG path
+materialized {'train': 7009, 'val': 1002, 'test': 2004} from splits/ham_lesion_split_s0.csv under /data/ham_lesion
+custom job command:
+# Job body: Grad-CAM attention on the filled corners (grey vs black fill) for the fusion-family checkpoints.
+#   python aws/launch_job.py launch corner_attn --max-hours 2 --cmd "$(cat aws/jobs/corner_attention.sh)"
+RUN_ARGS=""
+for rm in full_s1_tf4:fusion-stn full_s2:fusion-stn full_s3:fusion-stn full_s4:fusion-stn full_s5:fusion-stn \
+          stnmix_s1:fusion-stn stnmix_s2:fusion-stn nostnmix_s1:fusion nostnmix_s2:fusion; do
+  r=${rm%%:*}; m=${rm##*:}
+  aws s3 cp "s3://$BUCKET/runs/$r/best.pth" "ckpt/$r.pth" --only-show-errors
+  RUN_ARGS="$RUN_ARGS --run $r=$m=ckpt/$r.pth"
+done
+# shellcheck disable=SC2086
+"$PY" scripts/corner_attention.py --test-dir /data/ham_lesion/test $RUN_ARGS --angles 15 30 45 --out out/metrics.json
+rm -f ckpt/*.pth
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+Matplotlib is building the font cache; this may take a moment.
+Downloading: "https://github.com/lukemelas/EfficientNet-PyTorch/releases/download/1.0/efficientnet-b0-355c32eb.pth" to /root/.cache/torch/hub/checkpoints/efficientnet-b0-355c32eb.pth
+  0%|          | 0.00/20.4M [00:00<?, ?B/s]100%|██████████| 20.4M/20.4M [00:00<00:00, 394MB/s]
+Loaded pretrained weights for efficientnet-b0
+  full_s1_tf4  mean_nearest   15.0  cam 0.024  area 0.070  enrich 0.35  changed 163
+  full_s1_tf4  mean_nearest   30.0  cam 0.038  area 0.126  enrich 0.30  changed 198
+  full_s1_tf4  mean_nearest   45.0  cam 0.040  area 0.145  enrich 0.27  changed 212
+  full_s1_tf4  black_nearest  15.0  cam 0.032  area 0.064  enrich 0.50  changed 157
+  full_s1_tf4  black_nearest  30.0  cam 0.047  area 0.115  enrich 0.41  changed 190
+  full_s1_tf4  black_nearest  45.0  cam 0.051  area 0.133  enrich 0.38  changed 183
+== full_s1_tf4 [451s]
+Loaded pretrained weights for efficientnet-b0
+  full_s2      mean_nearest   15.0  cam 0.035  area 0.094  enrich 0.37  changed 178
+  full_s2      mean_nearest   30.0  cam 0.055  area 0.149  enrich 0.37  changed 191
+  full_s2      mean_nearest   45.0  cam 0.062  area 0.166  enrich 0.37  changed 205
+  full_s2      black_nearest  15.0  cam 0.037  area 0.092  enrich 0.40  changed 192
+  full_s2      black_nearest  30.0  cam 0.059  area 0.146  enrich 0.40  changed 173
+  full_s2      black_nearest  45.0  cam 0.068  area 0.163  enrich 0.42  changed 203
+== full_s2 [442s]
+Loaded pretrained weights for efficientnet-b0
+  full_s3      mean_nearest   15.0  cam 0.040  area 0.135  enrich 0.30  changed 192
+  full_s3      mean_nearest   30.0  cam 0.052  area 0.186  enrich 0.28  changed 225
+  full_s3      mean_nearest   45.0  cam 0.052  area 0.202  enrich 0.26  changed 242
+  full_s3      black_nearest  15.0  cam 0.048  area 0.136  enrich 0.35  changed 215
+  full_s3      black_nearest  30.0  cam 0.060  area 0.189  enrich 0.32  changed 218
+  full_s3      black_nearest  45.0  cam 0.061  area 0.205  enrich 0.30  changed 240
+== full_s3 [441s]
+Loaded pretrained weights for efficientnet-b0
+  full_s4      mean_nearest   15.0  cam 0.029  area 0.056  enrich 0.51  changed 160
+  full_s4      mean_nearest   30.0  cam 0.053  area 0.110  enrich 0.48  changed 179
+  full_s4      mean_nearest   45.0  cam 0.055  area 0.126  enrich 0.44  changed 186
+  full_s4      black_nearest  15.0  cam 0.038  area 0.057  enrich 0.66  changed 160
+  full_s4      black_nearest  30.0  cam 0.096  area 0.111  enrich 0.86  changed 181
+  full_s4      black_nearest  45.0  cam 0.075  area 0.128  enrich 0.59  changed 177
+== full_s4 [443s]
+Loaded pretrained weights for efficientnet-b0
+  full_s5      mean_nearest   15.0  cam 0.050  area 0.072  enrich 0.69  changed 159
+  full_s5      mean_nearest   30.0  cam 0.097  area 0.132  enrich 0.74  changed 188
+  full_s5      mean_nearest   45.0  cam 0.105  area 0.156  enrich 0.67  changed 196
+  full_s5      black_nearest  15.0  cam 0.039  area 0.072  enrich 0.54  changed 138
+  full_s5      black_nearest  30.0  cam 0.073  area 0.132  enrich 0.55  changed 164
+  full_s5      black_nearest  45.0  cam 0.086  area 0.156  enrich 0.55  changed 171
+== full_s5 [442s]
+Loaded pretrained weights for efficientnet-b0
+  stnmix_s1    mean_nearest   15.0  cam 0.026  area 0.067  enrich 0.39  changed 1371
+  stnmix_s1    mean_nearest   30.0  cam 0.049  area 0.121  enrich 0.40  changed 1171
+  stnmix_s1    mean_nearest   45.0  cam 0.051  area 0.139  enrich 0.37  changed 1145
+  stnmix_s1    black_nearest  15.0  cam 0.037  area 0.067  enrich 0.55  changed 186
+  stnmix_s1    black_nearest  30.0  cam 0.089  area 0.121  enrich 0.73  changed 204
+  stnmix_s1    black_nearest  45.0  cam 0.039  area 0.139  enrich 0.28  changed 192
+== stnmix_s1 [444s]
+Loaded pretrained weights for efficientnet-b0
+  stnmix_s2    mean_nearest   15.0  cam 0.252  area 0.266  enrich 0.95  changed 283
+  stnmix_s2    mean_nearest   30.0  cam 0.265  area 0.294  enrich 0.90  changed 435
+  stnmix_s2    mean_nearest   45.0  cam 0.260  area 0.303  enrich 0.86  changed 495
+  stnmix_s2    black_nearest  15.0  cam 0.285  area 0.269  enrich 1.06  changed 220
+  stnmix_s2    black_nearest  30.0  cam 0.282  area 0.300  enrich 0.94  changed 255
+  stnmix_s2    black_nearest  45.0  cam 0.267  area 0.310  enrich 0.86  changed 278
+== stnmix_s2 [444s]
+Loaded pretrained weights for efficientnet-b0
+  nostnmix_s1  mean_nearest   15.0  cam 0.064  area 0.101  enrich 0.64  changed 900
+  nostnmix_s1  mean_nearest   30.0  cam 0.106  area 0.155  enrich 0.68  changed 827
+  nostnmix_s1  mean_nearest   45.0  cam 0.128  area 0.171  enrich 0.75  changed 832
+  nostnmix_s1  black_nearest  15.0  cam 0.204  area 0.101  enrich 2.02  changed 194
+  nostnmix_s1  black_nearest  30.0  cam 0.199  area 0.155  enrich 1.29  changed 224
+  nostnmix_s1  black_nearest  45.0  cam 0.190  area 0.171  enrich 1.11  changed 223
+== nostnmix_s1 [301s]
+Loaded pretrained weights for efficientnet-b0
+  nostnmix_s2  mean_nearest   15.0  cam 0.068  area 0.101  enrich 0.68  changed 962
+  nostnmix_s2  mean_nearest   30.0  cam 0.093  area 0.155  enrich 0.60  changed 862
+  nostnmix_s2  mean_nearest   45.0  cam 0.113  area 0.171  enrich 0.66  changed 968
+  nostnmix_s2  black_nearest  15.0  cam 0.146  area 0.101  enrich 1.45  changed 184
+  nostnmix_s2  black_nearest  30.0  cam 0.229  area 0.155  enrich 1.48  changed 195
+  nostnmix_s2  black_nearest  45.0  cam 0.248  area 0.171  enrich 1.45  changed 208
+== nostnmix_s2 [301s]
+wrote out/metrics.json
+results uploaded to s3://<YOUR_BUCKET>/runs/corner_attn
+=== job ending rc=0 Sat Nov 28 16:20:33 UTC 2026 ===

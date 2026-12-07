@@ -1,0 +1,95 @@
+=== job full_s1_tf4_recal starting Thu Nov 26 12:42:41 UTC 2026 ===
+Shutdown scheduled for Thu 2026-11-26 13:42:41 UTC, use 'shutdown -c' to cancel.
+python: /opt/pytorch/bin/python
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+torch 2.14.1+cu130 cuda True Tesla T4
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+transformers 4.57.6 | torchvision 0.29.2+cu132 | sklearn 1.9.1
+materialized {'train': 7009, 'val': 1002, 'test': 2004} from splits/ham_lesion_split_s0.csv under /data/ham_lesion
+custom job command:
+aws s3 cp "s3://$BUCKET/runs/full_s1_tf4/best.pth" ckpt/best.pth --only-show-errors
+"$PY" scripts/train.py --eval-only --seed 1 --data-dir /data/ham_lesion --final-eval-split test --best-model-path ckpt/best.pth --metrics-json out/metrics.json
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+Matplotlib is building the font cache; this may take a moment.
+2026/11/26 12:48:41 INFO mlflow.store.db.utils: Creating initial MLflow database tables...
+2026/11/26 12:48:41 INFO mlflow.store.db.utils: Updating database tables
+Device: cuda
+Label smoothing: 0.025
+Random erasing p: 0.0
+Balanced sampler: True
+MixUp alpha: 0.0
+CutMix alpha: 0.0
+Loss type: cross_entropy
+Seed: 1
+Fast image processor class <class 'transformers.models.vit.image_processing_vit_fast.ViTImageProcessorFast'> is available for this model. Using slow image processor class. To use the fast image processor class set `use_fast=True`.
+Geometric train augmentation (rotation/flip/jitter): True
+Final evaluation split: test (2004 images)
+Model mode: fusion-stn (vit_pool=mean, no_gate=False)
+Downloading: "https://github.com/lukemelas/EfficientNet-PyTorch/releases/download/1.0/efficientnet-b0-355c32eb.pth" to /root/.cache/torch/hub/checkpoints/efficientnet-b0-355c32eb.pth
+  0%|          | 0.00/20.4M [00:00<?, ?B/s]100%|██████████| 20.4M/20.4M [00:00<00:00, 418MB/s]
+Loaded pretrained weights for efficientnet-b0
+Loaded checkpoint for evaluation: ckpt/best.pth
+  ↳ checkpoint epoch: 84, val_acc: 84.93013972055888, seed: 1
+
+Final metrics on test:
+Calibration fitted on 1002 held-out images: T=0.965
+Weighted F1: 0.8133, Precision: 0.8116, Recall: 0.8164
+ECE: 0.2385 → 0.2324 after temperature scaling (T=0.965, fitted held-out)
+ECE after vector scaling (held-out fit): 0.0515
+Weighted F1: 0.8133, Precision: 0.8116, Recall: 0.8164
+
+Rotation robustness (multiple angles):
+Evaluating angle 0
+Evaluating angle 15
+Evaluating angle 30
+Evaluating angle 45
+Evaluating angle 60
+Evaluating angle 75
+Evaluating angle 90
+Evaluating angle 105
+Evaluating angle 120
+Evaluating angle 135
+Evaluating angle 150
+Evaluating angle 165
+Evaluating angle 180
+Evaluating angle 195
+Evaluating angle 210
+Evaluating angle 225
+Evaluating angle 240
+Evaluating angle 255
+Evaluating angle 270
+Evaluating angle 285
+Evaluating angle 300
+Evaluating angle 315
+Evaluating angle 330
+Evaluating angle 345
+Accuracy at 0° rotation: 81.64%
+Accuracy at 15° rotation: 81.54%
+Accuracy at 30° rotation: 80.64%
+Accuracy at 45° rotation: 80.44%
+Accuracy at 60° rotation: 80.54%
+Accuracy at 75° rotation: 81.44%
+Accuracy at 90° rotation: 81.54%
+Accuracy at 105° rotation: 79.89%
+Accuracy at 120° rotation: 80.29%
+Accuracy at 135° rotation: 80.94%
+Accuracy at 150° rotation: 80.89%
+Accuracy at 165° rotation: 80.74%
+Accuracy at 180° rotation: 81.89%
+Accuracy at 195° rotation: 80.99%
+Accuracy at 210° rotation: 80.54%
+Accuracy at 225° rotation: 80.59%
+Accuracy at 240° rotation: 80.99%
+Accuracy at 255° rotation: 80.74%
+Accuracy at 270° rotation: 82.29%
+Accuracy at 285° rotation: 80.74%
+Accuracy at 300° rotation: 81.04%
+Accuracy at 315° rotation: 81.19%
+Accuracy at 330° rotation: 80.74%
+Accuracy at 345° rotation: 80.74%
+Wrote metrics to out/metrics.json
+results uploaded to s3://<YOUR_BUCKET>/runs/full_s1_tf4_recal
+=== job ending rc=0 Thu Nov 26 13:09:02 UTC 2026 ===

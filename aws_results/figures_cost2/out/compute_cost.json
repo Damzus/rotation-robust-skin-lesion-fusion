@@ -1,0 +1,42 @@
+{
+ "gpu": "Tesla T4",
+ "torch": "2.14.1+cu130",
+ "models": {
+  "fusion-stn": {
+   "description": "full model (gated fusion + STN)",
+   "params_M": 92.931596,
+   "gflops_per_image": 35.94091616,
+   "latency_ms_b1_fp32": 16.193236960000377,
+   "latency_ms_b1_fp16": 21.56787701999974,
+   "latency_ms_b32_fp16": 101.1985645599998,
+   "throughput_img_s_b32_fp16": 316.21001877973737
+  },
+  "fusion": {
+   "description": "gated fusion, no STN",
+   "params_M": 92.927852,
+   "gflops_per_image": 35.898867648,
+   "latency_ms_b1_fp32": 15.510957520000375,
+   "latency_ms_b1_fp16": 20.531668099999933,
+   "latency_ms_b32_fp16": 96.7166571000007,
+   "throughput_img_s_b32_fp16": 330.8633792720258
+  },
+  "vit": {
+   "description": "ViT-B/16 only",
+   "params_M": 86.325511,
+   "gflops_per_image": 35.127172608,
+   "latency_ms_b1_fp32": 12.884403579998889,
+   "latency_ms_b1_fp16": 8.625843199999963,
+   "latency_ms_b32_fp16": 68.12605491999875,
+   "throughput_img_s_b32_fp16": 469.7174970366035
+  },
+  "effnet": {
+   "description": "EfficientNet-B0 only",
+   "params_M": 6.077547,
+   "gflops_per_image": 0.770645952,
+   "latency_ms_b1_fp32": 9.249863260001803,
+   "latency_ms_b1_fp16": 11.704430740001044,
+   "latency_ms_b32_fp16": 29.284134619999804,
+   "throughput_img_s_b32_fp16": 1092.7418691124776
+  }
+ }
+}

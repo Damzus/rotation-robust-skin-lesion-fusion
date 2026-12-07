@@ -153,10 +153,11 @@ class DualTransformDataset(torch.utils.data.Dataset):
     This avoids zipping two DataLoaders which can misalign samples when shuffling.
     Returns: (img_e, img_v, label)
     """
-    def __init__(self, root_dir, transform_e=None, transform_v=None):
+    def __init__(self, root_dir, transform_e=None, transform_v=None, shared_transform=None):
         self.root_dir = root_dir
         self.transform_e = transform_e
         self.transform_v = transform_v
+        self.shared_transform = shared_transform   # PIL -> PIL, applied once before both branch transforms
         self.classes = sorted(os.listdir(root_dir))
         self.image_paths, self.labels = [], []
         for idx, cls in enumerate(self.classes):
@@ -170,6 +171,8 @@ class DualTransformDataset(torch.utils.data.Dataset):
 
     def __getitem__(self, idx):
         img = Image.open(self.image_paths[idx]).convert("RGB")
+        if self.shared_transform:
+            img = self.shared_transform(img)
         img_e, img_v = img, img
         if self.transform_e:
             img_e = self.transform_e(img_e)
@@ -190,8 +193,32 @@ def build_model(mode: str, num_classes: int, fusion_dim: int = 512, stn_enabled:
 
     vit_pool ('mean'|'cls') and no_gate are one-factor-at-a-time ablation knobs (AE-R1 point 4):
     they compose with any fusion mode so exactly one factor changes from the reported config."""
-    if mode not in ('effnet', 'vit', 'fusion', 'fusion-stn', 'fusion-no-gate', 'fusion-xattn'):
+    if mode not in ('effnet', 'vit', 'fusion', 'fusion-stn', 'fusion-no-gate', 'fusion-xattn', 'resnet50'):
         raise ValueError(f"Unknown mode: {mode}")
+    if mode == 'resnet50':
+        # Standard single-backbone baseline (torchvision ResNet-50, ImageNet weights). Uses the
+        # EfficientNet-normalised input (same ImageNet mean/std). The backbone is frozen here and
+        # released by _unfreeze_layers via the generic `backbone` attribute, matching the recipe.
+        import torchvision
+        class ResNet50Only(nn.Module):
+            def __init__(self):
+                super().__init__()
+                net = torchvision.models.resnet50(weights=torchvision.models.ResNet50_Weights.IMAGENET1K_V2)
+                in_f = net.fc.in_features
+                net.fc = nn.Identity()
+                self.backbone = net
+                for p in self.backbone.parameters():
+                    p.requires_grad = False
+                self.ef_proj = nn.Linear(in_f, fusion_dim)
+                self.classifier = nn.Sequential(
+                    nn.Linear(fusion_dim, fusion_dim // 2),
+                    nn.ReLU(),
+                    nn.Dropout(0.3),
+                    nn.Linear(fusion_dim // 2, num_classes)
+                )
+            def forward(self, x_efficient, x_vit=None):
+                return self.classifier(self.ef_proj(self.backbone(x_efficient)))
+        return ResNet50Only()
 
     if mode == 'effnet':
         # small wrapper that uses EfficientNet branch only (attr named 'efficientnet' so the
@@ -347,6 +374,8 @@ class TrainConfig:
     rotation_consistency_lambda: float = 0.0
     consistency_loss_type: str = 'kl'      # 'kl' (symmetric, on softmax) | 'mse' (on logits) | 'cosine'
     consistency_mode: str = 'continuous'   # 'continuous' (delta ~ U[0,360)) | 'cardinal' (delta in {90,180,270})
+    # Resumable training (spot instances): full state is written here after every epoch.
+    resume_path: str | None = None
 
 
 def _unfreeze_layers(model, epoch, warmup_epochs, full_unfreeze=False):
@@ -367,6 +396,10 @@ def _unfreeze_layers(model, epoch, warmup_epochs, full_unfreeze=False):
         for name, parameter in vit.named_parameters():
             if full_unfreeze or any(l in name for l in vit_unfreeze):
                 parameter.requires_grad = True
+    bb = getattr(model, 'backbone', None)   # generic single-backbone baselines (resnet50)
+    if bb is not None:
+        for parameter in bb.parameters():
+            parameter.requires_grad = True
     if hasattr(model, 'stn_loc'):
         for p in model.stn_loc.parameters():
             p.requires_grad = True
@@ -546,6 +579,55 @@ def _load_checkpoint_for_eval(model, checkpoint_path, device):
     print(f"  ↳ checkpoint epoch: {epoch}, val_acc: {val_acc}, seed: {seed}")
 
 
+def _save_resume_state(path, model, optimizer, scheduler, scaler, epoch, best_val_acc, no_improve, finished):
+    """Write the full training state atomically (tmp file + rename) so an interruption
+    mid-write never leaves a corrupt resume file."""
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    state = {
+        'epoch': epoch,
+        'model_state': model.state_dict(),
+        'optimizer_state': optimizer.state_dict(),
+        'scheduler_state': getattr(scheduler, 'state_dict', lambda: None)(),
+        'scaler_state': scaler.state_dict() if scaler is not None else None,
+        'best_val_acc': best_val_acc,
+        'no_improve': no_improve,
+        'finished': finished,
+        'rng': {
+            'python': random.getstate(),
+            'numpy': np.random.get_state(),
+            'torch': torch.get_rng_state(),
+            'cuda': torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None,
+        },
+    }
+    tmp = path + '.tmp'
+    torch.save(state, tmp)
+    os.replace(tmp, path)
+
+
+def _load_resume_state(path, model, optimizer, scheduler, scaler, device):
+    """Restore state written by _save_resume_state. Returns (start_epoch, best_val_acc, no_improve, finished).
+    Note: the WeightedRandomSampler's generator is not restored, so a resumed run draws a
+    different (equally valid) sample order from the original; it is not bit-identical."""
+    state = torch.load(path, map_location=device, weights_only=False)
+    model.load_state_dict(state['model_state'])
+    optimizer.load_state_dict(state['optimizer_state'])
+    if state.get('scheduler_state') is not None and hasattr(scheduler, 'load_state_dict'):
+        scheduler.load_state_dict(state['scheduler_state'])
+    if state.get('scaler_state') is not None and scaler is not None:
+        scaler.load_state_dict(state['scaler_state'])
+    rng = state.get('rng') or {}
+    if rng.get('python') is not None:
+        random.setstate(rng['python'])
+    if rng.get('numpy') is not None:
+        np.random.set_state(rng['numpy'])
+    # map_location moves every tensor (RNG ByteTensors included) to `device`; RNG setters need CPU tensors.
+    if rng.get('torch') is not None:
+        torch.set_rng_state(rng['torch'].cpu())
+    if rng.get('cuda') is not None and torch.cuda.is_available():
+        torch.cuda.set_rng_state_all([s.cpu() for s in rng['cuda']])
+    return state['epoch'] + 1, state['best_val_acc'], state['no_improve'], state.get('finished', False)
+
+
 def train_model(model,
                 train_loader, val_loader,
                 criterion, optimizer, scheduler,
@@ -554,9 +636,25 @@ def train_model(model,
     writer = SummaryWriter(log_dir=os.path.join("runs", config.run_name))
     best_val_acc = 0.0
     no_improve   = 0
+    start_epoch  = 0
     scaler = torch.amp.GradScaler('cuda', enabled=config.use_amp and device.type == 'cuda')
 
-    for epoch in range(config.num_epochs):
+    if config.resume_path and os.path.exists(config.resume_path):
+        start_epoch, best_val_acc, no_improve, finished = _load_resume_state(
+            config.resume_path, model, optimizer, scheduler, scaler, device)
+        print(f"Resumed from {config.resume_path}: next epoch {start_epoch + 1}, "
+              f"best val acc {best_val_acc:.2f}%, no_improve {no_improve}, finished={finished}")
+        if finished:
+            writer.close()
+            print("Training already finished in a previous session; skipping to evaluation.")
+            return
+        # _run_train_epoch only unfreezes at exactly epoch == warmup_epochs, so a run resumed
+        # after that point must re-apply the full unfreeze or the backbones would stay frozen.
+        if not config.freeze_backbone and start_epoch > config.warmup_epochs:
+            _unfreeze_layers(model, config.warmup_epochs, config.warmup_epochs, full_unfreeze=True)
+
+    finished = False
+    for epoch in range(start_epoch, config.num_epochs):
         train_loss, train_acc = _run_train_epoch(model, train_loader, criterion, optimizer, scaler, device, config, epoch)
         val_loss, val_acc = _run_validation_epoch(model, val_loader, criterion, device, config.use_amp)
         _step_scheduler(scheduler, config.scheduler_type, val_loss)
@@ -597,7 +695,12 @@ def train_model(model,
                 config.run_name,
             )
             print("  ↳ Saved improved checkpoint.")
-        if no_improve >= config.patience:
+        stop_early = no_improve >= config.patience
+        finished = stop_early or epoch == config.num_epochs - 1
+        if config.resume_path:
+            _save_resume_state(config.resume_path, model, optimizer, scheduler, scaler,
+                               epoch, best_val_acc, no_improve, finished)
+        if stop_early:
             print(f"No improvement for {config.patience} epochs — early stopping.")
             break
 
@@ -607,31 +710,86 @@ def train_model(model,
 # ---------------- Metrics ----------------
 
 def _find_temperature_from_logits(logits_np, labels_np):
-    """Post-hoc temperature scaling: find T that minimises NLL on the given logits."""
+    """Post-hoc temperature scaling: find T > 0 minimising NLL on the given logits.
+
+    Optimises log(T) with a strong-Wolfe line search so it converges. (The previous version
+    used LBFGS with lr=0.01 and no line search, which barely moved T away from 1.0.)"""
     logits_t = torch.tensor(logits_np, dtype=torch.float32)
     labels_t = torch.tensor(labels_np, dtype=torch.long)
-    temperature = torch.nn.Parameter(torch.ones(1))
-    optimizer = torch.optim.LBFGS([temperature], lr=0.01, max_iter=50)
+    log_t = torch.nn.Parameter(torch.zeros(1))
+    optimizer = torch.optim.LBFGS([log_t], lr=1.0, max_iter=200, line_search_fn='strong_wolfe')
     nll = torch.nn.CrossEntropyLoss()
 
     def closure():
         optimizer.zero_grad()
-        loss = nll(logits_t / temperature.clamp(min=1e-3), labels_t)
+        loss = nll(logits_t / log_t.exp(), labels_t)
         loss.backward()
         return loss
 
     optimizer.step(closure)
-    return float(temperature.item())
+    return float(log_t.exp().item())
 
 
-def _calibrated_probs(logits_np, temperature):
-    x = logits_np / temperature
-    x -= x.max(axis=1, keepdims=True)
+def _find_vector_scaling_from_logits(logits_np, labels_np, l2=1e-3):
+    """Vector (class-wise) scaling: z' = w * z + b with per-class w, b, fitted by NLL.
+    Gives each class its own scale/offset, which a single global temperature cannot,
+    and matters under heavy class imbalance (minority malignant classes). A small L2 pull
+    towards the identity (w=1, b=0) keeps it stable for rare classes."""
+    logits_t = torch.tensor(logits_np, dtype=torch.float32)
+    labels_t = torch.tensor(labels_np, dtype=torch.long)
+    n_cls = logits_t.shape[1]
+    w = torch.nn.Parameter(torch.ones(n_cls))
+    b = torch.nn.Parameter(torch.zeros(n_cls))
+    optimizer = torch.optim.LBFGS([w, b], lr=1.0, max_iter=500, line_search_fn='strong_wolfe')
+    nll = torch.nn.CrossEntropyLoss()
+
+    def closure():
+        optimizer.zero_grad()
+        loss = nll(logits_t * w + b, labels_t) + l2 * (((w - 1) ** 2).sum() + (b ** 2).sum())
+        loss.backward()
+        return loss
+
+    optimizer.step(closure)
+    return w.detach().numpy().astype(float), b.detach().numpy().astype(float)
+
+
+def _softmax_np(x):
+    x = x - x.max(axis=1, keepdims=True)
     e_x = np.exp(x)
     return e_x / e_x.sum(axis=1, keepdims=True)
 
 
-def compute_metrics(model, val_loader, device):
+def _calibrated_probs(logits_np, temperature):
+    return _softmax_np(logits_np / temperature)
+
+
+def _nll_np(probs, labels):
+    return float(-np.mean(np.log(np.clip(probs[np.arange(len(labels)), labels], 1e-12, None))))
+
+
+def collect_logits(model, loader, device):
+    """Return (labels, logits) numpy arrays for a loader, in loader order."""
+    model.eval()
+    all_labels, all_logits = [], []
+    with torch.no_grad():
+        for imgs_e, imgs_v, labels in loader:
+            logits = model(imgs_e.to(device), imgs_v.to(device))
+            all_labels.append(labels.numpy())
+            all_logits.append(logits.float().cpu().numpy())
+    return np.concatenate(all_labels), np.concatenate(all_logits)
+
+
+def fit_calibration(model, calib_loader, device):
+    """Fit temperature and vector scaling on a held-out calibration split (normally val),
+    to be applied unchanged to the reporting split (normally test)."""
+    labels, logits = collect_logits(model, calib_loader, device)
+    T = _find_temperature_from_logits(logits, labels)
+    w, b = _find_vector_scaling_from_logits(logits, labels)
+    print(f"Calibration fitted on {len(labels)} held-out images: T={T:.3f}")
+    return {'temperature': T, 'vector_w': w.tolist(), 'vector_b': b.tolist(), 'source': 'held-out'}
+
+
+def compute_metrics(model, val_loader, device, calibration=None):
     model.eval()
     all_labels, all_preds, all_probs, all_logits = [], [], [], []
     with torch.no_grad():
@@ -675,18 +833,41 @@ def compute_metrics(model, val_loader, device):
     cm = confusion_matrix(all_labels, all_preds)
     results['confusion_matrix'] = cm.tolist()
 
-    # ECE before and after temperature scaling calibration
+    # Calibration. With `calibration` (fitted on a held-out split by fit_calibration) the
+    # parameters are applied unchanged here, so the reported ECE is out-of-sample. Without it,
+    # T is fitted on these same images (legacy, optimistic) and flagged as 'in-sample'.
     results['ece'] = compute_ece(all_labels, all_probs)
-    T = _find_temperature_from_logits(all_logits, all_labels)
+    results['nll'] = _nll_np(all_probs, all_labels)
+    if calibration is None:
+        T = _find_temperature_from_logits(all_logits, all_labels)
+        results['calibration_source'] = 'in-sample'
+    else:
+        T = calibration['temperature']
+        results['calibration_source'] = calibration.get('source', 'held-out')
     cal_probs = _calibrated_probs(all_logits, T)
     results['temperature'] = T
     results['ece_calibrated'] = compute_ece(all_labels, cal_probs)
+    results['nll_calibrated'] = _nll_np(cal_probs, all_labels)
+    if calibration is not None and calibration.get('vector_w') is not None:
+        vs_probs = _softmax_np(all_logits * np.array(calibration['vector_w']) + np.array(calibration['vector_b']))
+        results['ece_vector_scaled'] = compute_ece(all_labels, vs_probs)
+        results['nll_vector_scaled'] = _nll_np(vs_probs, all_labels)
+        results['vector_w'], results['vector_b'] = calibration['vector_w'], calibration['vector_b']
+        # Class-wise ECE (one-vs-rest per class) so minority-class calibration is visible.
+        results['classwise_ece'] = {}
+        for name, probs in (('raw', all_probs), ('temperature', cal_probs), ('vector', vs_probs)):
+            results['classwise_ece'][name] = [
+                compute_ece((all_labels == c).astype(int), np.stack([1 - probs[:, c], probs[:, c]], axis=1))
+                for c in range(n_classes)]
 
     print(
         f"Weighted F1: {results['f1_weighted']:.4f}, Precision: {results['precision_weighted']:.4f}, "
         f"Recall: {results['recall_weighted']:.4f}"
     )
-    print(f"ECE: {results['ece']:.4f} → {results['ece_calibrated']:.4f} after calibration (T={T:.3f})")
+    print(f"ECE: {results['ece']:.4f} → {results['ece_calibrated']:.4f} after temperature scaling "
+          f"(T={T:.3f}, fitted {results['calibration_source']})")
+    if 'ece_vector_scaled' in results:
+        print(f"ECE after vector scaling (held-out fit): {results['ece_vector_scaled']:.4f}")
     return results
 
 
@@ -735,6 +916,8 @@ def evaluate_rotation_curve(model, val_loader, device, angles, out_prefix='resul
     """Evaluate accuracy at each rotation angle independently (no TTA) for true RRD measurement."""
     rotation_scores = {}
     all_results = {}
+    per_angle_preds, per_angle_probs = {}, {}
+    ref_labels = None
     for angle in angles:
         print(f"Evaluating angle {angle}")
         model.eval()
@@ -765,7 +948,36 @@ def evaluate_rotation_curve(model, val_loader, device, angles, out_prefix='resul
             r_metrics.update({'metrics': compute_metrics_from_arrays(all_labels, all_preds, all_probs)})
         except Exception as e:
             warnings.warn(f"Metrics computation failed for angle {angle}: {e}")
+        # Per-class recall (class-specific robustness, e.g. melanoma sensitivity per angle).
+        n_cls = all_probs.shape[1] if all_probs.ndim == 2 else 0
+        r_metrics['per_class_recall'] = {
+            int(c): float((all_preds[all_labels == c] == c).mean()) if (all_labels == c).any() else float('nan')
+            for c in range(n_cls)
+        }
+        r_metrics['balanced_accuracy'] = float(np.nanmean(list(r_metrics['per_class_recall'].values()))) * 100 if n_cls else 0.0
         all_results[angle] = r_metrics
+        per_angle_preds[angle] = all_preds
+        per_angle_probs[angle] = all_probs
+        ref_labels = all_labels
+
+    # Prediction-level consistency: fraction of images whose predicted class at each angle
+    # equals the prediction at 0 degrees (aggregate accuracy can hide individual flips).
+    if 0 in per_angle_preds:
+        base = per_angle_preds[0]
+        for angle in angles:
+            all_results[angle]['pred_agreement_vs_0'] = float((per_angle_preds[angle] == base).mean())
+
+    # Per-image predictions for later analysis (flip rates, per-class robustness, bootstraps).
+    ds = getattr(val_loader, 'dataset', None)
+    np.savez_compressed(
+        f"{out_prefix}_predictions.npz",
+        angles=np.array(angles, dtype=np.float32),
+        labels=ref_labels if ref_labels is not None else np.array([]),
+        preds=np.stack([per_angle_preds[a] for a in angles]),
+        probs=np.stack([per_angle_probs[a] for a in angles]).astype(np.float16),
+        image_paths=np.array([os.path.basename(p) for p in getattr(ds, 'image_paths', [])]),
+        classes=np.array(getattr(ds, 'classes', [])),
+    )
 
     # save rotation accuracy plot
     plt.figure()
@@ -1032,7 +1244,7 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--model-mode",
-        choices=["effnet", "vit", "fusion", "fusion-stn", "fusion-no-gate", "fusion-xattn"],
+        choices=["effnet", "vit", "fusion", "fusion-stn", "fusion-no-gate", "fusion-xattn", "resnet50"],
         default=None,
         help="Baseline model variant for the dual-branch comparison. Default (None) reproduces the "
              "reported model: fusion-stn, or fusion when --no-stn is set.",
@@ -1043,6 +1255,19 @@ if __name__ == "__main__":
         default=False,
         help="Disable geometric/photometric train augmentation (360-degree rotation, flips, colour "
              "jitter) for the augmentation-isolation ablation. Default keeps them on.",
+    )
+    parser.add_argument(
+        "--rot-fill",
+        choices=["black", "random"],
+        default="black",
+        help="Corner fill of the training rotation: 'black' (PIL default; all reported runs) or "
+             "'random' (black, ImageNet-mean, mid-grey or a random colour, drawn per image).",
+    )
+    parser.add_argument(
+        "--shared-aug",
+        action="store_true",
+        help="Draw the training augmentation once per image and give both branches the same augmented "
+             "copy (default: each branch draws its own rotation/flips/jitter independently).",
     )
     parser.add_argument(
         "--vit-pool",
@@ -1072,10 +1297,33 @@ if __name__ == "__main__":
         help="Number of additional random continuous angles in [0,360) to include in the rotation "
              "sweep, approximating continuous-rotation robustness rather than a fixed grid.",
     )
+    parser.add_argument(
+        "--resume-path",
+        type=str,
+        default=None,
+        help="Full training state is saved here after every epoch and resumed from if it exists "
+             "(for spot/pre-emptible instances). Disabled when omitted.",
+    )
+    parser.add_argument(
+        "--final-eval-split",
+        choices=["val", "test"],
+        default="val",
+        help="Split used for the final reported metrics and rotation sweep. 'test' requires "
+             "<data-dir>/test and keeps model selection (val) separate from reporting.",
+    )
+    parser.add_argument(
+        "--metrics-json",
+        type=str,
+        default=None,
+        help="Write final metrics (clean, TTA, rotation sweep, RRD) to this JSON file.",
+    )
     args = parser.parse_args()
 
     TRAIN_PATH   = os.path.join(args.data_dir, 'train')
     VAL_PATH     = os.path.join(args.data_dir, 'val')
+    TEST_PATH    = os.path.join(args.data_dir, 'test')
+    if args.final_eval_split == 'test' and not os.path.isdir(TEST_PATH):
+        raise FileNotFoundError(f"--final-eval-split test needs {TEST_PATH}")
     BATCH_SIZE   = 16  # Reverted - smaller batch size works better with your data
     NUM_WORKERS  = 0 if args.eval_only else 4
     LR           = 1e-3  # Reverted - original LR was more stable
@@ -1143,14 +1391,26 @@ if __name__ == "__main__":
     from utils.transforms import get_efficientnet_transforms, get_vit_transforms
 
     GEO_AUG = not args.no_geo_aug
-    print(f"Geometric train augmentation (rotation/flip/jitter): {GEO_AUG}")
-    train_tf_e = get_efficientnet_transforms(image_size=224, train=True, random_erasing_p=RANDOM_ERASING_P, geo_aug=GEO_AUG)
+    print(f"Geometric train augmentation (rotation/flip/jitter): {GEO_AUG}  rotation fill: {args.rot_fill}")
+    train_tf_e = get_efficientnet_transforms(image_size=224, train=True, random_erasing_p=RANDOM_ERASING_P, geo_aug=GEO_AUG,
+                                             rot_fill=args.rot_fill)
     val_tf_e = get_efficientnet_transforms(image_size=224, train=False)
 
-    train_tf_v = get_vit_transforms(image_size=vit_resize_size, mean=vit_mean, std=vit_std, train=True, random_erasing_p=RANDOM_ERASING_P, geo_aug=GEO_AUG)
+    train_tf_v = get_vit_transforms(image_size=vit_resize_size, mean=vit_mean, std=vit_std, train=True, random_erasing_p=RANDOM_ERASING_P, geo_aug=GEO_AUG,
+                                    rot_fill=args.rot_fill)
     val_tf_v = get_vit_transforms(image_size=vit_resize_size, mean=vit_mean, std=vit_std, train=False)
 
-    train_ds = DualTransformDataset(TRAIN_PATH, transform_e=train_tf_e, transform_v=train_tf_v)
+    shared_tf = None
+    if args.shared_aug:
+        # One augmentation draw per image, shared by both branches; each branch then only resizes,
+        # converts and normalises (its eval transform). Random erasing is per-branch, so disallow it here.
+        if not GEO_AUG or RANDOM_ERASING_P > 0.0:
+            raise SystemExit("--shared-aug needs geometric augmentation on and --random-erasing-p 0")
+        from utils.transforms import get_shared_augmentation
+        shared_tf = get_shared_augmentation(image_size=224, rot_fill=args.rot_fill)
+        train_tf_e, train_tf_v = val_tf_e, val_tf_v
+        print(f"Shared augmentation (one draw for both branches): {shared_tf}")
+    train_ds = DualTransformDataset(TRAIN_PATH, transform_e=train_tf_e, transform_v=train_tf_v, shared_transform=shared_tf)
     val_ds = DualTransformDataset(VAL_PATH, transform_e=val_tf_e, transform_v=val_tf_v)
 
     if USE_BALANCED_SAMPLER:
@@ -1165,6 +1425,14 @@ if __name__ == "__main__":
     else:
         train_ld = DataLoader(train_ds, batch_size=BATCH_SIZE, shuffle=True, num_workers=NUM_WORKERS, pin_memory=True, persistent_workers=NUM_WORKERS > 0)
     val_ld = DataLoader(val_ds, batch_size=BATCH_SIZE, shuffle=False, num_workers=NUM_WORKERS, pin_memory=True, persistent_workers=NUM_WORKERS > 0)
+    if args.final_eval_split == 'test':
+        test_ds = DualTransformDataset(TEST_PATH, transform_e=val_tf_e, transform_v=val_tf_v)
+        if test_ds.classes != val_ds.classes:
+            raise ValueError(f"test classes {test_ds.classes} != val classes {val_ds.classes}")
+        eval_ld = DataLoader(test_ds, batch_size=BATCH_SIZE, shuffle=False, num_workers=NUM_WORKERS, pin_memory=True, persistent_workers=NUM_WORKERS > 0)
+    else:
+        eval_ld = val_ld
+    print(f"Final evaluation split: {args.final_eval_split} ({len(eval_ld.dataset)} images)")
 
     MODEL_MODE = args.model_mode if args.model_mode is not None else ('fusion' if args.no_stn else 'fusion-stn')
     print(f"Model mode: {MODEL_MODE} (vit_pool={args.vit_pool}, no_gate={args.no_gate})")
@@ -1238,6 +1506,7 @@ if __name__ == "__main__":
         rotation_consistency_lambda=CONSISTENCY_LAMBDA,
         consistency_loss_type=CONSISTENCY_LOSS_TYPE,
         consistency_mode=CONSISTENCY_MODE,
+        resume_path=args.resume_path,
     )
 
     if args.eval_only:
@@ -1246,8 +1515,10 @@ if __name__ == "__main__":
         train_model(model, train_ld, val_ld, criterion, optimizer, scheduler, device, train_config)
         _load_checkpoint_for_eval(model, BEST_PATH, device)
 
-    print("\nValidation metrics:")
-    metrics = compute_metrics(model, val_ld, device)
+    print(f"\nFinal metrics on {args.final_eval_split}:")
+    # Calibrate on val, report on test: never fit calibration on the split it is scored on.
+    calibration = fit_calibration(model, val_ld, device) if args.final_eval_split == 'test' else None
+    metrics = compute_metrics(model, eval_ld, device, calibration=calibration)
     # Print a short summary
     print(f"Weighted F1: {metrics.get('f1_weighted'):.4f}, Precision: {metrics.get('precision_weighted'):.4f}, Recall: {metrics.get('recall_weighted'):.4f}")
     mlflow.log_metrics({
@@ -1260,7 +1531,7 @@ if __name__ == "__main__":
 
     if args.tta:
         print("\nTTA validation metrics (6 views: 0°, 90°, 180°, 270°, hflip, vflip):")
-        tta_metrics = compute_metrics_tta(model, val_ld, device, n_views=6)
+        tta_metrics = compute_metrics_tta(model, eval_ld, device, n_views=6)
         mlflow.log_metrics({
             "tta_accuracy": tta_metrics.get("accuracy", 0.0),
             "tta_f1_weighted": tta_metrics.get("f1_weighted", 0.0),
@@ -1274,14 +1545,14 @@ if __name__ == "__main__":
             _load_checkpoint_for_eval(em, epath, device)
             ensemble_models.append(em)
         print(f"\nEnsemble metrics ({len(ensemble_models)} checkpoints):")
-        ens_metrics = compute_metrics_ensemble(ensemble_models, val_ld, device, use_tta=False)
+        ens_metrics = compute_metrics_ensemble(ensemble_models, eval_ld, device, use_tta=False)
         mlflow.log_metrics({
             "ensemble_accuracy": ens_metrics.get("accuracy", 0.0),
             "ensemble_f1_weighted": ens_metrics.get("f1_weighted", 0.0),
         })
         if args.tta:
             print(f"\nEnsemble + TTA metrics ({len(ensemble_models)} checkpoints × 6 views):")
-            ens_tta_metrics = compute_metrics_ensemble(ensemble_models, val_ld, device, use_tta=True)
+            ens_tta_metrics = compute_metrics_ensemble(ensemble_models, eval_ld, device, use_tta=True)
             mlflow.log_metrics({
                 "ensemble_tta_accuracy": ens_tta_metrics.get("accuracy", 0.0),
                 "ensemble_tta_f1_weighted": ens_tta_metrics.get("f1_weighted", 0.0),
@@ -1297,7 +1568,7 @@ if __name__ == "__main__":
               f"(step={args.rotation_step}deg + {args.rotation_random} random continuous)")
     out_prefix = os.path.join("runs", f"skin_lesion_exp_rotation_seed{train_config.seed}")
     os.makedirs("runs", exist_ok=True)
-    rotation_scores, rotation_details = evaluate_rotation_curve(model, val_ld, device, angles, out_prefix=out_prefix)
+    rotation_scores, rotation_details = evaluate_rotation_curve(model, eval_ld, device, angles, out_prefix=out_prefix)
     writer = SummaryWriter(log_dir=out_prefix)
     rrd_metrics = {}
     acc_0 = rotation_scores.get(0, None)
@@ -1313,3 +1584,22 @@ if __name__ == "__main__":
             rrd_metrics["rrd_max"] = max((acc_0 - v) / acc_0 * 100 for v in non_zero)
     mlflow.log_metrics(rrd_metrics)
     writer.close()
+
+    if args.metrics_json:
+        summary = {
+            'args': vars(args),
+            'model_mode': MODEL_MODE,
+            'final_eval_split': args.final_eval_split,
+            'n_eval_images': len(eval_ld.dataset),
+            'classes': list(val_ds.classes),
+            'clean': metrics,
+            'tta': tta_metrics if args.tta else None,
+            'rotation_scores': rotation_scores,
+            'rotation_details': rotation_details,
+            'rrd': rrd_metrics,
+        }
+        os.makedirs(os.path.dirname(os.path.abspath(args.metrics_json)), exist_ok=True)
+        with open(args.metrics_json, 'w') as fh:
+            json.dump(summary, fh, indent=2,
+                      default=lambda o: o.item() if hasattr(o, 'item') else str(o))
+        print(f"Wrote metrics to {args.metrics_json}")

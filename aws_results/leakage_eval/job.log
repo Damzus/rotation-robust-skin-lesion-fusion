@@ -1,0 +1,110 @@
+=== job leakage_eval starting Wed Nov 25 14:20:23 UTC 2026 ===
+Shutdown scheduled for Wed 2026-11-25 15:50:23 UTC, use 'shutdown -c' to cancel.
+python: /opt/pytorch/bin/python
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+torch 2.14.1+cu130 cuda True Tesla T4
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+transformers 4.57.6 | torchvision 0.29.2+cu132 | sklearn 1.9.1
+materialized {'train': 7009, 'val': 1002, 'test': 2004} from splits/ham_lesion_split_s0.csv under /data/ham_lesion
+custom job command:
+mkdir -p ckpt_old
+aws s3 cp "s3://$BUCKET/checkpoints/oldsplit/best_model_seed1.pth" ckpt_old/ --only-show-errors
+aws s3 cp "s3://$BUCKET/checkpoints/oldsplit/best_model_seed42.pth" ckpt_old/ --only-show-errors
+aws s3 cp "s3://$BUCKET/data/HAM10000_metadata.csv" . --only-show-errors
+"$PY" scripts/eval_leakage.py --metadata HAM10000_metadata.csv --old-train /data/ham_raw/train --old-val /data/ham_raw/val --checkpoint seed1=ckpt_old/best_model_seed1.pth --checkpoint seed42=ckpt_old/best_model_seed42.pth --out out/metrics.json
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+Matplotlib is building the font cache; this may take a moment.
+old val: 2003 images | leaked 791 | clean 1212
+
+===== seed1: ckpt_old/best_model_seed1.pth =====
+checkpoint info: {'epoch': 83, 'val_acc': 91.16325511732401, 'seed': 1, 'run_name': 'skin_lesion_exp_seed1'}
+Downloading: "https://github.com/lukemelas/EfficientNet-PyTorch/releases/download/1.0/efficientnet-b0-355c32eb.pth" to /root/.cache/torch/hub/checkpoints/efficientnet-b0-355c32eb.pth
+  0%|          | 0.00/20.4M [00:00<?, ?B/s] 99%|█████████▊| 20.1M/20.4M [00:00<00:00, 210MB/s]100%|██████████| 20.4M/20.4M [00:00<00:00, 211MB/s]
+Loaded pretrained weights for efficientnet-b0
+Weighted F1: 0.9108, Precision: 0.9103, Recall: 0.9121
+ECE: 0.2301 → 0.1880 after calibration (T=0.850)
+Evaluating angle 0
+Evaluating angle 15
+Evaluating angle 30
+Evaluating angle 45
+Evaluating angle 60
+Evaluating angle 75
+Evaluating angle 90
+Evaluating angle 105
+Evaluating angle 120
+Evaluating angle 135
+Evaluating angle 150
+Evaluating angle 165
+Evaluating angle 180
+Evaluating angle 195
+Evaluating angle 210
+Evaluating angle 225
+Evaluating angle 240
+Evaluating angle 255
+Evaluating angle 270
+Evaluating angle 285
+Evaluating angle 300
+Evaluating angle 315
+Evaluating angle 330
+Evaluating angle 345
+
+subset      n   acc@0   bal@0   std@0 std_mean  RRDmax  agree
+all      2003   91.21   86.31   91.21    90.42    1.92  0.950
+leaked    791   90.52   93.10   91.53    90.76    3.21  0.940
+clean    1212   91.67   76.37   88.14    87.06    1.71  0.956
+  melanoma recall @0 (leaked): 0.8376623376623377
+  melanoma recall @0 (clean): 0.5362318840579711
+  gap leaked-clean acc_0           95% CI [-3.82, +1.60]
+  gap leaked-clean std_acc_0       95% CI [+0.36, +6.34]
+  gap leaked-clean balanced_acc_0  95% CI [+10.55, +24.58]
+  gap leaked-clean std_acc_mean    95% CI [+1.01, +6.39]
+  gap leaked-clean rrd_max         95% CI [-0.68, +3.51]
+
+===== seed42: ckpt_old/best_model_seed42.pth =====
+checkpoint info: {'epoch': 91, 'val_acc': 90.963554667998, 'seed': 42, 'run_name': 'skin_lesion_exp_seed42'}
+Loaded pretrained weights for efficientnet-b0
+Weighted F1: 0.9073, Precision: 0.9074, Recall: 0.9091
+ECE: 0.2214 → 0.1826 after calibration (T=0.861)
+Evaluating angle 0
+Evaluating angle 15
+Evaluating angle 30
+Evaluating angle 45
+Evaluating angle 60
+Evaluating angle 75
+Evaluating angle 90
+Evaluating angle 105
+Evaluating angle 120
+Evaluating angle 135
+Evaluating angle 150
+Evaluating angle 165
+Evaluating angle 180
+Evaluating angle 195
+Evaluating angle 210
+Evaluating angle 225
+Evaluating angle 240
+Evaluating angle 255
+Evaluating angle 270
+Evaluating angle 285
+Evaluating angle 300
+Evaluating angle 315
+Evaluating angle 330
+Evaluating angle 345
+
+subset      n   acc@0   bal@0   std@0 std_mean  RRDmax  agree
+all      2003   90.91   85.61   90.91    90.33    1.48  0.950
+leaked    791   90.01   92.91   91.30    90.30    1.83  0.942
+clean    1212   91.50   74.53   87.98    87.29    1.53  0.955
+  melanoma recall @0 (leaked): 0.8051948051948052
+  melanoma recall @0 (clean): 0.5797101449275363
+  gap leaked-clean acc_0           95% CI [-4.09, +1.19]
+  gap leaked-clean std_acc_0       95% CI [+0.47, +6.16]
+  gap leaked-clean balanced_acc_0  95% CI [+11.30, +26.35]
+  gap leaked-clean std_acc_mean    95% CI [+0.51, +5.67]
+  gap leaked-clean rrd_max         95% CI [-1.26, +2.49]
+
+wrote out/metrics.json
+results uploaded to s3://<YOUR_BUCKET>/runs/leakage_eval
+=== job ending rc=0 Wed Nov 25 14:50:51 UTC 2026 ===

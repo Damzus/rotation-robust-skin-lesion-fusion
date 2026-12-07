@@ -24,7 +24,9 @@ import matplotlib.pyplot as plt
 from PIL import Image
 from transformers import AutoImageProcessor
 
-from models.skin_lesion_model import SkinLesionModel
+import sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from models.skin_lesion_model import SkinLesionModel  # noqa: E402
 from utils.transforms import get_efficientnet_transforms, get_vit_transforms
 
 EFF_MEAN = np.array([0.485, 0.456, 0.406])
@@ -107,7 +109,7 @@ def main():
 
     model = SkinLesionModel(num_classes=len(classes), stn_enabled=True).to(device)
     ckpt = torch.load(args.checkpoint, map_location=device, weights_only=False)
-    model.load_state_dict(ckpt.get("model_state", ckpt), strict=False)
+    model.load_state_dict(ckpt.get("model_state", ckpt))
     model.eval()
 
     # ---- Figure 1: STN canonicalization across orientations ----

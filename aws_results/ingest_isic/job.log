@@ -1,0 +1,132 @@
+=== job ingest_isic starting Fri Nov 27 13:11:07 UTC 2026 ===
+Shutdown scheduled for Fri 2026-11-27 15:11:07 UTC, use 'shutdown -c' to cancel.
+python: /opt/pytorch/bin/python
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+torch 2.14.1+cu130 cuda False 
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+transformers 4.57.6 | torchvision 0.29.2+cu132 | sklearn 1.9.1
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+pre-resized 10015 images -> /data/ham_224 (224x224 PNG)
+verify OK: 64 images x 2 pipelines bit-identical to the original JPEG path
+materialized {'train': 7009, 'val': 1002, 'test': 2004} from splits/ham_lesion_split_s0.csv under /data/ham_lesion
+custom job command:
+# Job body for:
+#   python aws/launch_job.py launch ingest_isic --instance-type c5.2xlarge --volume-gb 150 --max-hours 2 \
+#       --cmd "$(cat aws/jobs/ingest_isic.sh)"
+# Downloads ISIC 2019 + 2020 straight from the official ISIC challenge bucket, builds the
+# leakage-controlled external sets with the existing prep scripts, pre-resizes them to 224x224
+# PNG (bit-identical to the eval pipeline, verified) and uploads ONLY the 224 sets to S3.
+# One dataset at a time, deleting zips/extracts as it goes, to bound disk use.
+# The old isic-challenge-data.s3.amazonaws.com paths now return a 200 "This file has moved"
+# HTML page, so download from the current location and validate every file before using it.
+U=https://isic-archive.s3.amazonaws.com/challenges
+D=/data/ext
+fetch() {  # fetch <url> <dest> <min_bytes>: fail on HTML or truncated downloads
+  curl -sSfL --retry 3 -o "$2" "$1"
+  local n; n=$(stat -c %s "$2")
+  if head -c 64 "$2" | grep -qi '<!doctype\|<html'; then echo "ERROR: $1 returned HTML"; exit 1; fi
+  if [ "$n" -lt "$3" ]; then echo "ERROR: $1 is only $n bytes (expected >= $3)"; exit 1; fi
+  echo "fetched $(basename "$2"): $n bytes"
+}
+S3X="s3://$BUCKET/data/external"
+mkdir -p "$D"
+command -v unzip >/dev/null || dnf install -y -q unzip
+aws s3 cp "s3://$BUCKET/data/HAM10000_metadata.csv" "$D/ham_meta.csv" --only-show-errors
+
+# ---------------- ISIC 2019 (BCN20000 + HAM10000 + MSK; HAM subtracted) ----------------
+fetch "$U/2019/ISIC_2019_Training_GroundTruth.csv" "$D/i19_gt.csv"   500000
+fetch "$U/2019/ISIC_2019_Training_Metadata.csv"    "$D/i19_meta.csv" 500000
+fetch "$U/2019/ISIC_2019_Training_Input.zip"       "$D/i19.zip"      9000000000
+unzip -q "$D/i19.zip" -d "$D/i19" && rm -f "$D/i19.zip"
+IMG19=$(dirname "$(find "$D/i19" -name 'ISIC_*.jpg' -print -quit)")
+# --merge-scc reproduces the earlier external set (n=15,316 = 25,331 - 10,015 HAM; SCC folded into akiec)
+"$PY" scripts/prep_isic2019_external.py --isic-images "$IMG19" --isic-gt "$D/i19_gt.csv" \
+  --ham-metadata "$D/ham_meta.csv" --out "$D/isic2019_ext" --merge-scc | tee out/prep_isic2019.log
+rm -rf "$D/i19"
+"$PY" scripts/preresize_images.py --src "$D/isic2019_ext" --dst "$D/isic2019_ext_224" --size 224 --verify 64 \
+  | tee -a out/prep_isic2019.log
+aws s3 sync "$D/isic2019_ext_224" "$S3X/isic2019_ext_224" --only-show-errors
+rm -rf "$D/isic2019_ext"
+
+# ---------------- ISIC 2020 (SIIM-ISIC; nv / mel / bkl mapped, unknown dropped) ----------------
+fetch "$U/2020/ISIC_2020_Training_GroundTruth_v2.csv" "$D/i20_gt.csv" 1000000
+fetch "$U/2020/ISIC_2020_Training_JPEG.zip"           "$D/i20.zip"    24000000000
+unzip -q "$D/i20.zip" -d "$D/i20" && rm -f "$D/i20.zip"
+IMG20=$(dirname "$(find "$D/i20" -name 'ISIC_*.jpg' -print -quit)")
+"$PY" scripts/prep_isic2020_external.py --isic-images "$IMG20" --isic-gt "$D/i20_gt.csv" \
+  --ham-metadata "$D/ham_meta.csv" --out "$D/isic2020_ext" | tee out/prep_isic2020.log
+rm -rf "$D/i20"
+"$PY" scripts/preresize_images.py --src "$D/isic2020_ext" --dst "$D/isic2020_ext_224" --size 224 --verify 64 \
+  | tee -a out/prep_isic2020.log
+aws s3 sync "$D/isic2020_ext_224" "$S3X/isic2020_ext_224" --only-show-errors
+rm -rf "$D/isic2020_ext"
+
+# Ground-truth / metadata CSVs (small) for provenance
+aws s3 cp "$D/i19_gt.csv"   "$S3X/raw_csv/ISIC_2019_Training_GroundTruth.csv" --only-show-errors
+aws s3 cp "$D/i19_meta.csv" "$S3X/raw_csv/ISIC_2019_Training_Metadata.csv" --only-show-errors
+aws s3 cp "$D/i20_gt.csv"   "$S3X/raw_csv/ISIC_2020_Training_GroundTruth_v2.csv" --only-show-errors
+
+"$PY" - <<'PY'
+import json, os
+res = {}
+for ds in ("isic2019_ext_224", "isic2020_ext_224"):
+    root = f"/data/ext/{ds}"
+    res[ds] = {c: len(os.listdir(os.path.join(root, c))) for c in sorted(os.listdir(root))}
+    res[ds]["_total"] = sum(res[ds].values())
+json.dump(res, open("out/metrics.json", "w"), indent=1)
+print(json.dumps(res, indent=1))
+PY
+fetched i19_gt.csv: 1291479 bytes
+fetched i19_meta.csv: 1214351 bytes
+fetched i19.zip: 9771618190 bytes
+HAM10000 image ids loaded for subtraction: 10015
+
+=== ISIC 2019 external (HAM-subtracted) ===
+  Removed (HAM overlap)   : 10015
+  Dropped (SCC/UNK/other) : 0
+  Missing image files     : 0
+  Copied to external set  : 15316
+  Per-class counts        : {'akiec': 1168, 'bcc': 2809, 'bkl': 1525, 'df': 124, 'mel': 3409, 'nv': 6170, 'vasc': 111}
+  Output root             : /data/ext/isic2019_ext
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+pre-resized 15316 images -> /data/ext/isic2019_ext_224 (224x224 PNG)
+verify OK: 64 images x 2 pipelines bit-identical to the original JPEG path
+fetched i20_gt.csv: 2387418 bytes
+fetched i20.zip: 24707698022 bytes
+HAM10000 image ids loaded for subtraction: 10015
+
+=== ISIC 2020 external (HAM-subtracted, nv/mel/bkl) ===
+  Removed (HAM overlap)      : 0
+  Dropped (unknown/ambiguous): 27170
+  Missing image files        : 0
+  Copied to external set     : 5956
+  Per-class counts           : {'bkl': 179, 'mel': 584, 'nv': 5193}
+  Output root                : /data/ext/isic2020_ext
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+pre-resized 5956 images -> /data/ext/isic2020_ext_224 (224x224 PNG)
+verify OK: 64 images x 2 pipelines bit-identical to the original JPEG path
+{
+ "isic2019_ext_224": {
+  "akiec": 1168,
+  "bcc": 2809,
+  "bkl": 1525,
+  "df": 124,
+  "mel": 3409,
+  "nv": 6170,
+  "vasc": 111,
+  "_total": 15316
+ },
+ "isic2020_ext_224": {
+  "bkl": 179,
+  "mel": 584,
+  "nv": 5193,
+  "_total": 5956
+ }
+}
+results uploaded to s3://<YOUR_BUCKET>/runs/ingest_isic
+=== job ending rc=0 Fri Nov 27 13:36:59 UTC 2026 ===

@@ -1,0 +1,237 @@
+=== job figures_cost starting Fri Nov 27 15:21:30 UTC 2026 ===
+Shutdown scheduled for Fri 2026-11-27 17:21:30 UTC, use 'shutdown -c' to cancel.
+python: /opt/pytorch/bin/python
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+torch 2.14.1+cu130 cuda True Tesla T4
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+transformers 4.57.6 | torchvision 0.29.2+cu132 | sklearn 1.9.1
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+pre-resized 10015 images -> /data/ham_224 (224x224 PNG)
+verify OK: 64 images x 2 pipelines bit-identical to the original JPEG path
+materialized {'train': 7009, 'val': 1002, 'test': 2004} from splits/ham_lesion_split_s0.csv under /data/ham_lesion
+custom job command:
+# Job body for:  python aws/launch_job.py launch figures_cost --max-hours 2 --cmd "$(cat aws/jobs/figures_and_cost.sh)"
+# Runs in the job's code dir with $PY and $BUCKET set; must write out/metrics.json.
+# 1) compute cost (R3 #4)  2) STN affine analysis on all STN checkpoints (R3 #3, R1 #1/#6)
+# 3) STN canonicalisation + Grad-CAM figures for full_s1 on the TEST split (R1 #6)
+"$PY" scripts/compute_cost.py --out out/compute_cost.json
+
+AFF_ARGS=""
+for r in full_s1_tf4 full_s2 full_s3 full_s4 full_s5 stnmix_s1 stnmix_s2; do
+  aws s3 cp "s3://$BUCKET/runs/$r/best.pth" "ckpt/$r.pth" --only-show-errors
+  AFF_ARGS="$AFF_ARGS --run $r=ckpt/$r.pth"
+done
+# shellcheck disable=SC2086
+"$PY" scripts/stn_affine_analysis.py --test-dir /data/ham_lesion/test $AFF_ARGS --out out/stn_affine.json
+"$PY" scripts/stn_affine_analysis.py --test-dir /data/ham_lesion/test $AFF_ARGS --protocol black_bilinear --out out/stn_affine_black.json
+
+# visualize_stn_gradcam.py reads <data-dir>/val; point it at the held-out TEST split.
+mkdir -p /data/ham_testview && ln -sfn /data/ham_lesion/test /data/ham_testview/val
+"$PY" scripts/visualize_stn_gradcam.py --checkpoint ckpt/full_s1_tf4.pth --data-dir /data/ham_testview \
+  --out-dir out/figures --n-success 4 --n-failure 4
+rm -f ckpt/*.pth
+
+"$PY" -c "import json; json.dump({k: json.load(open(f'out/{k}.json')) for k in ('compute_cost','stn_affine','stn_affine_black')}, open('out/metrics.json','w'), indent=1); print('merged')"
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+Matplotlib is building the font cache; this may take a moment.
+GPU: Tesla T4
+mode         params(M)  GFLOPs b1 fp32 ms b1 fp16 ms b32 fp16 img/s
+Downloading: "https://github.com/lukemelas/EfficientNet-PyTorch/releases/download/1.0/efficientnet-b0-355c32eb.pth" to /root/.cache/torch/hub/checkpoints/efficientnet-b0-355c32eb.pth
+  0%|          | 0.00/20.4M [00:00<?, ?B/s]100%|██████████| 20.4M/20.4M [00:00<00:00, 284MB/s]
+Loaded pretrained weights for efficientnet-b0
+fusion-stn       92.93   35.94      16.81      22.15          312.1
+Loaded pretrained weights for efficientnet-b0
+fusion           92.93   35.90      15.98      21.09          325.7
+Loaded pretrained weights for efficientnet-b0
+vit              86.33   35.13      13.28       8.60          462.7
+Loaded pretrained weights for efficientnet-b0
+effnet            6.08    0.77       9.76      11.85         1083.5
+wrote out/compute_cost.json
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+Loaded pretrained weights for efficientnet-b0
+
+== full_s1_tf4: circular corr(input angle, STN rotation) = +0.000
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                -0.94        0.94  0.965  0.067  0.050
+       45                -0.94        0.94  0.966  0.065  0.049
+       90                -0.94        0.94  0.965  0.067  0.050
+      135                -0.94        0.94  0.966  0.065  0.049
+      180                -0.94        0.94  0.965  0.067  0.050
+      225                -0.94        0.94  0.966  0.065  0.049
+      270                -0.94        0.94  0.965  0.067  0.050
+      315                -0.94        0.94  0.966  0.065  0.049
+Loaded pretrained weights for efficientnet-b0
+
+== full_s2: circular corr(input angle, STN rotation) = -0.001
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                 2.29        2.29  0.983  0.068  0.037
+       45                 2.20        2.20  0.986  0.064  0.034
+       90                 2.29        2.29  0.983  0.068  0.037
+      135                 2.20        2.20  0.986  0.064  0.034
+      180                 2.29        2.29  0.983  0.068  0.037
+      225                 2.20        2.20  0.986  0.064  0.034
+      270                 2.29        2.29  0.983  0.068  0.037
+      315                 2.20        2.20  0.986  0.064  0.034
+Loaded pretrained weights for efficientnet-b0
+
+== full_s3: circular corr(input angle, STN rotation) = -0.001
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                 1.98        1.98  1.019  0.051  0.002
+       45                 1.98        1.98  1.019  0.050  0.002
+       90                 1.98        1.98  1.019  0.051  0.002
+      135                 1.98        1.98  1.019  0.050  0.002
+      180                 1.98        1.98  1.019  0.051  0.002
+      225                 1.98        1.98  1.019  0.050  0.002
+      270                 1.98        1.98  1.019  0.051  0.002
+      315                 1.98        1.98  1.019  0.050  0.002
+Loaded pretrained weights for efficientnet-b0
+
+== full_s4: circular corr(input angle, STN rotation) = -0.000
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                -1.88        1.88  0.940  0.102  0.013
+       45                -1.80        1.80  0.943  0.097  0.012
+       90                -1.88        1.88  0.940  0.102  0.013
+      135                -1.80        1.80  0.943  0.097  0.012
+      180                -1.88        1.88  0.940  0.102  0.013
+      225                -1.80        1.80  0.943  0.097  0.012
+      270                -1.88        1.88  0.940  0.102  0.013
+      315                -1.80        1.80  0.943  0.097  0.012
+Loaded pretrained weights for efficientnet-b0
+
+== full_s5: circular corr(input angle, STN rotation) = -0.001
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                -6.08        6.08  0.979  0.128  0.018
+       45                -6.07        6.07  0.979  0.128  0.018
+       90                -6.08        6.08  0.979  0.128  0.018
+      135                -6.07        6.07  0.979  0.128  0.018
+      180                -6.08        6.08  0.979  0.128  0.018
+      225                -6.07        6.07  0.979  0.128  0.018
+      270                -6.08        6.08  0.979  0.128  0.018
+      315                -6.07        6.07  0.979  0.128  0.018
+Loaded pretrained weights for efficientnet-b0
+
+== stnmix_s1: circular corr(input angle, STN rotation) = +0.001
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                 0.41        0.41  0.959  0.067  0.041
+       45                 0.41        0.41  0.959  0.067  0.041
+       90                 0.41        0.41  0.959  0.067  0.041
+      135                 0.41        0.41  0.959  0.067  0.041
+      180                 0.41        0.41  0.959  0.067  0.041
+      225                 0.41        0.41  0.959  0.067  0.041
+      270                 0.41        0.41  0.959  0.067  0.041
+      315                 0.41        0.41  0.959  0.067  0.041
+Loaded pretrained weights for efficientnet-b0
+
+== stnmix_s2: circular corr(input angle, STN rotation) = -0.000
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                 6.49        6.49  1.057  0.201  0.260
+       45                 5.57        5.57  1.049  0.173  0.224
+       90                 6.49        6.49  1.057  0.201  0.260
+      135                 5.57        5.57  1.049  0.173  0.224
+      180                 6.49        6.49  1.057  0.201  0.260
+      225                 5.57        5.57  1.049  0.173  0.224
+      270                 6.49        6.49  1.057  0.201  0.260
+      315                 5.57        5.57  1.049  0.173  0.224
+
+wrote out/stn_affine.json
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+Loaded pretrained weights for efficientnet-b0
+
+== full_s1_tf4: circular corr(input angle, STN rotation) = +0.000
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                -0.94        0.94  0.965  0.067  0.050
+       45                -0.94        0.94  0.949  0.093  0.068
+       90                -0.94        0.94  0.965  0.067  0.050
+      135                -0.94        0.94  0.949  0.093  0.068
+      180                -0.94        0.94  0.965  0.067  0.050
+      225                -0.94        0.94  0.949  0.093  0.068
+      270                -0.94        0.94  0.965  0.067  0.050
+      315                -0.94        0.94  0.949  0.093  0.068
+Loaded pretrained weights for efficientnet-b0
+
+== full_s2: circular corr(input angle, STN rotation) = -0.002
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                 2.29        2.29  0.983  0.068  0.037
+       45                 2.36        2.36  0.982  0.070  0.039
+       90                 2.29        2.29  0.983  0.068  0.037
+      135                 2.36        2.36  0.982  0.070  0.039
+      180                 2.29        2.29  0.983  0.068  0.037
+      225                 2.36        2.36  0.982  0.070  0.039
+      270                 2.29        2.29  0.983  0.068  0.037
+      315                 2.36        2.36  0.982  0.070  0.039
+Loaded pretrained weights for efficientnet-b0
+
+== full_s3: circular corr(input angle, STN rotation) = -0.001
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                 1.98        1.98  1.019  0.051  0.002
+       45                 2.01        2.01  1.021  0.053  0.003
+       90                 1.98        1.98  1.019  0.051  0.002
+      135                 2.01        2.01  1.021  0.053  0.003
+      180                 1.98        1.98  1.019  0.051  0.002
+      225                 2.01        2.01  1.021  0.053  0.003
+      270                 1.98        1.98  1.019  0.051  0.002
+      315                 2.01        2.01  1.021  0.053  0.003
+Loaded pretrained weights for efficientnet-b0
+
+== full_s4: circular corr(input angle, STN rotation) = -0.001
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                -1.88        1.88  0.940  0.102  0.013
+       45                -1.77        1.77  0.946  0.092  0.012
+       90                -1.88        1.88  0.940  0.102  0.013
+      135                -1.77        1.77  0.946  0.092  0.012
+      180                -1.88        1.88  0.940  0.102  0.013
+      225                -1.77        1.77  0.946  0.092  0.012
+      270                -1.88        1.88  0.940  0.102  0.013
+      315                -1.77        1.77  0.945  0.092  0.012
+Loaded pretrained weights for efficientnet-b0
+
+== full_s5: circular corr(input angle, STN rotation) = -0.001
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                -6.08        6.08  0.979  0.128  0.018
+       45                -5.97        5.97  0.979  0.126  0.018
+       90                -6.08        6.08  0.979  0.128  0.018
+      135                -5.97        5.97  0.979  0.126  0.018
+      180                -6.08        6.08  0.979  0.128  0.018
+      225                -5.97        5.97  0.979  0.126  0.018
+      270                -6.08        6.08  0.979  0.128  0.018
+      315                -5.97        5.97  0.979  0.126  0.018
+Loaded pretrained weights for efficientnet-b0
+
+== stnmix_s1: circular corr(input angle, STN rotation) = +0.002
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                 0.41        0.41  0.959  0.067  0.041
+       45                 0.41        0.41  0.959  0.067  0.041
+       90                 0.41        0.41  0.959  0.067  0.041
+      135                 0.41        0.41  0.959  0.067  0.041
+      180                 0.41        0.41  0.959  0.067  0.041
+      225                 0.41        0.41  0.959  0.067  0.041
+      270                 0.41        0.41  0.959  0.067  0.041
+      315                 0.41        0.41  0.959  0.067  0.041
+Loaded pretrained weights for efficientnet-b0
+
+== stnmix_s2: circular corr(input angle, STN rotation) = -0.001
+    angle  STN rot (circ mean)  |rot| mean  scale  |A-I|  shift
+        0                 6.49        6.49  1.057  0.201  0.260
+       45                 5.88        5.88  1.052  0.182  0.236
+       90                 6.49        6.49  1.057  0.201  0.260
+      135                 5.88        5.88  1.052  0.182  0.236
+      180                 6.49        6.49  1.057  0.201  0.260
+      225                 5.88        5.88  1.052  0.182  0.236
+      270                 6.49        6.49  1.057  0.201  0.260
+      315                 5.88        5.88  1.052  0.182  0.236
+
+wrote out/stn_affine_black.json
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+Traceback (most recent call last):
+  File "/opt/job/scripts/visualize_stn_gradcam.py", line 27, in <module>
+    from models.skin_lesion_model import SkinLesionModel
+ModuleNotFoundError: No module named 'models'
+train.py failed rc=1; pushing state for inspection/resume
+=== job ending rc=1 Fri Nov 27 15:34:57 UTC 2026 ===
