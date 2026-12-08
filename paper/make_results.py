@@ -34,6 +34,7 @@ from eval_rotation_protocols import summarise  # noqa: E402  (identical metric d
 
 CLASSES = ["akiec", "bcc", "bkl", "df", "mel", "nv", "vasc"]
 MEL = CLASSES.index("mel")
+MALIGNANT = [CLASSES.index(c) for c in ("akiec", "bcc", "mel")]   # actinic keratosis/intraepithelial carcinoma, BCC, melanoma
 PROTOS = {"grey": "mean_nearest", "black": "black_nearest", "bilin": "black_bilinear",
           "bicub": "black_bicubic", "disk": "disk_bilinear", "tta": "tta6_black_nearest",
           "white": "white_nearest", "reflect": "reflect_nearest"}   # last two: held-out fills
@@ -91,11 +92,16 @@ def run_metrics(run, proto):
     obl = np.array([a % 90 != 0 for a in ang])
     share = np.bincount(p[obl].ravel(), minlength=7) / p[obl].size * 100
     rec0 = [float((p[0][y == k] == k).mean()) * 100 for k in range(7)]
+    # malignant-to-benign flips: malignant lesions called malignant at 0 deg that a rotation turns benign
+    mal = np.isin(y, MALIGNANT)
+    hit0 = mal & np.isin(p[0], MALIGNANT)
+    m2b = float(np.mean([(~np.isin(p[i][hit0], MALIGNANT)).mean() for i in range(1, len(ang))])) * 100
     return {"acc": s["acc_0"], "bal": s["per_angle"][str(ang[0])]["balanced_acc"],
             "f1": 100 * f1_score(y, p[0], average="weighted"),
             "mel": 100 * s["per_angle"][str(ang[0])]["mel_recall"], "melmin": 100 * s["mel_recall_min"],
             "rrd": s["rrd_max"], "worst": s["worst_acc"], "agree": 100 * s["mean_agreement"],
             "oc": s["oblique_minus_cardinal"], "nvrec": rec0[CLASSES.index("nv")],
+            "balmin": min(v["balanced_acc"] for v in s["per_angle"].values()), "m2b": m2b,
             **{f"rec_{c}": rec0[i] for i, c in enumerate(CLASSES)},
             **{f"share_{c}": float(share[i]) for i, c in enumerate(CLASSES)}}
 
@@ -129,7 +135,7 @@ def fp(p):
     return f"{p:.3f}" if p < 0.1 else f"{p:.2f}"
 
 
-DEC = {"acc": 2, "bal": 2, "f1": 2, "mel": 1, "melmin": 1, "rrd": 2, "worst": 2, "agree": 1, "oc": 2, "nvrec": 1}
+DEC = {"acc": 2, "bal": 2, "f1": 2, "mel": 1, "melmin": 1, "rrd": 2, "worst": 2, "agree": 1, "oc": 2, "nvrec": 1, "balmin": 2, "m2b": 1}
 for (arm, proto), d in M.items():
     rr = d["_runs"]
     for k, arr in d.items():
@@ -626,6 +632,27 @@ write("tab_indomain.tex", "\n".join([
     r"\begin{tabular}{lrrrrrrr}", r"\toprule",
     r"Arm ($n$) & Acc. & Bal.\ acc. & F1$_w$ & Mel.\ recall & RRD$_{\max}$ & Worst acc. & Agreement \\",
     r" & (\%) & (\%) & (\%) & (\%) & (\%) & (\%) & (\%) \\", r"\midrule", *rows, r"\bottomrule", r"\end{tabular}", ""]))
+
+CLIN_ARMS = ["full", "vit", "effnet", "resnet", "noaug", "stnmix", "nostnmix", "rfillmix"]
+clin_rows = []
+for a in CLIN_ARMS:
+    if not all((a, p) in M for p in ("black", "grey")):
+        continue
+    cells = [VAL[f"{a}.black.bal.ms"], VAL[f"{a}.black.balmin.ms"], VAL[f"{a}.black.mel.ms"],
+             VAL[f"{a}.black.melmin.ms"], VAL[f"{a}.grey.melmin.ms"], VAL[f"{a}.black.m2b.ms"], VAL[f"{a}.grey.m2b.ms"]]
+    if a == "stnmix":
+        clin_rows.append(r"\midrule")
+    clin_rows.append(f"{ARMS[a][0]} ({VAL[a + '.n']}) & " + " & ".join(cells) + " \\\\")
+write("tab_clinical.tex", "\n".join([
+    r"\begin{tabular}{lrrrrrrr}", r"\toprule",
+    r" & \multicolumn{2}{c}{Bal.\ acc.\ (\%), black} & \multicolumn{3}{c}{Mel.\ recall (\%)} & \multicolumn{2}{c}{Malignant$\to$benign (\%)} \\",
+    r"\cmidrule(lr){2-3}\cmidrule(lr){4-6}\cmidrule(lr){7-8}",
+    r"Arm ($n$) & $0^\circ$ & Worst angle & $0^\circ$ & Worst, black & Worst, grey & Black & Grey \\", r"\midrule",
+    *clin_rows, r"\bottomrule", r"\end{tabular}", ""]))
+for a in CLIN_ARMS:
+    for pr in ("black", "grey"):
+        if (a, pr) in M:
+            put(f"{a}.{pr}.m2b.max", fnum(float(M[(a, pr)]["m2b"].max()), 1), "derived: max over seeds")
 
 PC = ["grey", "black", "bilin", "bicub", "disk", "white", "reflect"]
 
