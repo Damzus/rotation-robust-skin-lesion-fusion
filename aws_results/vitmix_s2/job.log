@@ -1,0 +1,119 @@
+=== job vitmix_s2 starting Wed Dec  9 13:05:04 UTC 2026 ===
+Shutdown scheduled for Wed 2026-12-09 17:05:04 UTC, use 'shutdown -c' to cancel.
+python: /opt/pytorch/bin/python
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+torch 2.14.1+cu130 cuda True Tesla T4
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+transformers 4.57.6 | torchvision 0.29.2+cu132 | sklearn 1.9.1
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+pre-resized 10015 images -> /data/ham_224 (224x224 PNG)
+verify OK: 64 images x 2 pipelines bit-identical to the original JPEG path
+materialized {'train': 7009, 'val': 1002, 'test': 2004} from splits/ham_lesion_split_s0.csv under /data/ham_lesion
+lesion split: splits/ham_lesion_split_s0.csv
+resume state downloaded
+best checkpoint downloaded
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+Matplotlib is building the font cache; this may take a moment.
+2026/12/09 13:14:34 INFO mlflow.store.db.utils: Creating initial MLflow database tables...
+2026/12/09 13:14:35 INFO mlflow.store.db.utils: Updating database tables
+Device: cuda
+Label smoothing: 0.025
+Random erasing p: 0.0
+Balanced sampler: True
+MixUp alpha: 0.2
+CutMix alpha: 0.0
+Loss type: cross_entropy
+Seed: 2
+Fast image processor class <class 'transformers.models.vit.image_processing_vit_fast.ViTImageProcessorFast'> is available for this model. Using slow image processor class. To use the fast image processor class set `use_fast=True`.
+Geometric train augmentation (rotation/flip/jitter): True  rotation fill: black
+Final evaluation split: test (2004 images)
+Model mode: vit (vit_pool=mean, no_gate=False)
+Downloading: "https://github.com/lukemelas/EfficientNet-PyTorch/releases/download/1.0/efficientnet-b0-355c32eb.pth" to /root/.cache/torch/hub/checkpoints/efficientnet-b0-355c32eb.pth
+  0%|          | 0.00/20.4M [00:00<?, ?B/s]100%|██████████| 20.4M/20.4M [00:00<00:00, 333MB/s]
+Loaded pretrained weights for efficientnet-b0
+Resumed from ckpt/last.pth: next epoch 69, best val acc 83.63%, no_improve 7, finished=False
+[69/100] Train: 0.3153, 92.02% | Val: 1.8234, 84.43% | LR: 2.32e-04
+  ↳ Saved improved checkpoint.
+[70/100] Train: 0.3170, 91.74% | Val: 1.8789, 81.64% | LR: 2.19e-04
+[71/100] Train: 0.3196, 92.02% | Val: 1.8812, 82.44% | LR: 2.06e-04
+[72/100] Train: 0.3153, 92.42% | Val: 1.9404, 81.74% | LR: 1.93e-04
+[73/100] Train: 0.3121, 91.74% | Val: 1.8506, 82.14% | LR: 1.80e-04
+[74/100] Train: 0.3234, 91.81% | Val: 1.8851, 82.24% | LR: 1.68e-04
+[75/100] Train: 0.3119, 91.50% | Val: 1.9082, 82.14% | LR: 1.56e-04
+[76/100] Train: 0.3069, 91.57% | Val: 1.8779, 83.03% | LR: 1.44e-04
+[77/100] Train: 0.3210, 91.44% | Val: 1.8943, 82.04% | LR: 1.33e-04
+[78/100] Train: 0.2953, 92.54% | Val: 1.8392, 83.53% | LR: 1.23e-04
+[79/100] Train: 0.3128, 91.85% | Val: 1.8136, 84.23% | LR: 1.12e-04
+[80/100] Train: 0.3034, 92.15% | Val: 1.8351, 83.83% | LR: 1.02e-04
+[81/100] Train: 0.3197, 91.27% | Val: 1.8393, 83.83% | LR: 9.26e-05
+[82/100] Train: 0.3269, 91.21% | Val: 1.8312, 84.03% | LR: 8.35e-05
+[83/100] Train: 0.3129, 91.35% | Val: 1.8198, 84.13% | LR: 7.48e-05
+[84/100] Train: 0.3201, 90.67% | Val: 1.8653, 83.53% | LR: 6.66e-05
+No improvement for 15 epochs — early stopping.
+Training complete. Best Val Acc: 84.43%
+Loaded checkpoint for evaluation: ckpt/best.pth
+  ↳ checkpoint epoch: 68, val_acc: 84.4311377245509, seed: 2
+
+Final metrics on test:
+Calibration fitted on 1002 held-out images: T=0.849
+Weighted F1: 0.8183, Precision: 0.8174, Recall: 0.8224
+ECE: 0.2479 → 0.2112 after temperature scaling (T=0.849, fitted held-out)
+ECE after vector scaling (held-out fit): 0.0414
+Weighted F1: 0.8183, Precision: 0.8174, Recall: 0.8224
+
+Rotation robustness (multiple angles):
+Evaluating angle 0
+Evaluating angle 15
+Evaluating angle 30
+Evaluating angle 45
+Evaluating angle 60
+Evaluating angle 75
+Evaluating angle 90
+Evaluating angle 105
+Evaluating angle 120
+Evaluating angle 135
+Evaluating angle 150
+Evaluating angle 165
+Evaluating angle 180
+Evaluating angle 195
+Evaluating angle 210
+Evaluating angle 225
+Evaluating angle 240
+Evaluating angle 255
+Evaluating angle 270
+Evaluating angle 285
+Evaluating angle 300
+Evaluating angle 315
+Evaluating angle 330
+Evaluating angle 345
+Accuracy at 0° rotation: 82.24%
+Accuracy at 15° rotation: 38.87%
+Accuracy at 30° rotation: 50.70%
+Accuracy at 45° rotation: 55.59%
+Accuracy at 60° rotation: 58.33%
+Accuracy at 75° rotation: 45.16%
+Accuracy at 90° rotation: 81.99%
+Accuracy at 105° rotation: 38.37%
+Accuracy at 120° rotation: 49.80%
+Accuracy at 135° rotation: 56.29%
+Accuracy at 150° rotation: 54.34%
+Accuracy at 165° rotation: 43.21%
+Accuracy at 180° rotation: 81.54%
+Accuracy at 195° rotation: 37.13%
+Accuracy at 210° rotation: 50.00%
+Accuracy at 225° rotation: 55.94%
+Accuracy at 240° rotation: 56.99%
+Accuracy at 255° rotation: 44.61%
+Accuracy at 270° rotation: 81.79%
+Accuracy at 285° rotation: 37.13%
+Accuracy at 300° rotation: 49.00%
+Accuracy at 315° rotation: 54.64%
+Accuracy at 330° rotation: 55.74%
+Accuracy at 345° rotation: 45.86%
+Wrote metrics to out/metrics.json
+results uploaded to s3://<YOUR_BUCKET>/runs/vitmix_s2
+=== job ending rc=0 Wed Dec  9 13:44:30 UTC 2026 ===

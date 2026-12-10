@@ -1,0 +1,34 @@
+{
+ "classes": [
+  "akiec",
+  "bcc",
+  "bkl",
+  "df",
+  "mel",
+  "nv",
+  "vasc"
+ ],
+ "n": 2004,
+ "runs": {
+  "vitmix_s1": {
+   "mode": "vit",
+   "acc": 77.9441117764471,
+   "mean_conf": 64.46945190429688
+  },
+  "vitmix_s3": {
+   "mode": "vit",
+   "acc": 81.08782435129741,
+   "mean_conf": 65.42086029052734
+  },
+  "effnetmix_s1": {
+   "mode": "effnet",
+   "acc": 75.1497005988024,
+   "mean_conf": 53.02696228027344
+  },
+  "effnetmix_s2": {
+   "mode": "effnet",
+   "acc": 74.50099800399201,
+   "mean_conf": 50.35398483276367
+  }
+ }
+}

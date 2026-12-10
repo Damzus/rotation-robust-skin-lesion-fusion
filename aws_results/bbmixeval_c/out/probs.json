@@ -1,0 +1,19 @@
+{
+ "classes": [
+  "akiec",
+  "bcc",
+  "bkl",
+  "df",
+  "mel",
+  "nv",
+  "vasc"
+ ],
+ "n": 2004,
+ "runs": {
+  "vitmix_s2": {
+   "mode": "vit",
+   "acc": 82.23552894211576,
+   "mean_conf": 64.2180404663086
+  }
+ }
+}

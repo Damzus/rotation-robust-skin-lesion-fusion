@@ -31,6 +31,15 @@ elif a.job == "stn_eval":
            + [f"sharedaug_s{i}" for i in a.seeds])
 else:
     STN = [f"sharedaug_s{i}" for i in a.seeds]
+KEYS = ("protocols", "probs", "stn_affine") if STN else ("protocols", "probs")
+AFFINE_BLOCK = """AFF_ARGS=""
+for r in __STN__; do
+  [ -f "ckpt/$r.pth" ] || aws s3 cp "s3://$BUCKET/runs/$r/best.pth" "ckpt/$r.pth" --only-show-errors
+  AFF_ARGS="$AFF_ARGS --run $r=ckpt/$r.pth"
+done
+# shellcheck disable=SC2086
+"$PY" scripts/stn_affine_analysis.py --test-dir /data/ham_lesion/test $AFF_ARGS --out out/stn_affine.json
+"""
 body = f"""# Job body: STN control arms evaluation
 RUN_ARGS=""
 for rm in {" ".join(NEW)}; do
@@ -44,14 +53,8 @@ done
   $RUN_ARGS --out out/protocols.json
 # shellcheck disable=SC2086
 "$PY" scripts/eval_probs.py --test-dir /data/ham_lesion/test $RUN_ARGS --out out/probs.json
-AFF_ARGS=""
-for r in {" ".join(STN)}; do
-  [ -f "ckpt/$r.pth" ] || aws s3 cp "s3://$BUCKET/runs/$r/best.pth" "ckpt/$r.pth" --only-show-errors
-  AFF_ARGS="$AFF_ARGS --run $r=ckpt/$r.pth"
-done
-# shellcheck disable=SC2086
-"$PY" scripts/stn_affine_analysis.py --test-dir /data/ham_lesion/test $AFF_ARGS --out out/stn_affine.json
-"$PY" -c "import json; json.dump({{k: json.load(open(f'out/{{k}}.json')) for k in ('protocols','probs','stn_affine')}}, open('out/metrics.json','w'), indent=1); print('merged')"
+{{AFFINE}}"$PY" -c "import json; json.dump({{k: json.load(open(f'out/{{k}}.json')) for k in {KEYS!r}}}, open('out/metrics.json','w'), indent=1); print('merged')"
 """
+body = body.replace("{AFFINE}", AFFINE_BLOCK.replace("__STN__", " ".join(STN)) if STN else "")
 subprocess.run([sys.executable, str(ROOT / "aws" / "launch_job.py"), "launch", a.job, "--max-hours", "4", "--cmd", body],
                cwd=ROOT, check=True)

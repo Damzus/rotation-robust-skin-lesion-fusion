@@ -57,6 +57,9 @@ ARMS = {
     "stnmix": ("STN + MixUp", "stnmix", 0),
     "nostnmix": ("No STN + MixUp", "nostnmix", 0),
     "rfillmix": ("No STN + MixUp, random fill", "rfillmix", 0),
+    "vitmix": ("ViT-only + MixUp", "vitmix", 0),
+    "effnetmix": ("EfficientNet-B0 + MixUp", "effnetmix", 0),
+    "resnetmix": ("ResNet-50 + MixUp", "resnetmix", 0),
     "nostn": ("Fusion, no STN", "nostn", 0),
     "shared": ("Fusion + STN, shared augmentation", "sharedaug", 0),
     "spfull": ("Fusion + STN", "sp1_full", 1),
@@ -152,7 +155,8 @@ for (arm, proto), d in M.items():
     put(f"{arm}.n", str(len(runs_of(arm))), "protocol_preds", runs_of(arm), "", len(runs_of(arm)))
 
 # ---------------------------------------------------------------- derived values used in the prose
-AUG_ARMS = [a for a in ("full", "vit", "effnet", "resnet", "cons", "rfill", "stnmix", "nostnmix", "rfillmix", "nostn", "shared")
+AUG_ARMS = [a for a in ("full", "vit", "effnet", "resnet", "cons", "rfill", "stnmix", "nostnmix", "rfillmix", "nostn", "shared",
+                         "vitmix", "effnetmix", "resnetmix")
             if (a, "grey") in M]
 mels = [float(M[(a, "grey")]["mel"].mean()) for a in AUG_ARMS]
 put("range.mel.aug.lo", f"{min(mels):.0f}", "derived: min mean melanoma recall over augmented arms")
@@ -273,6 +277,22 @@ for a, b in (("rfill", "full"), ("rfillmix", "nostnmix")):
         if have((a, proto), (b, proto)):
             for k in ("rrd", "acc", "agree"):
                 welch(f"{a}-{b}.{proto}.{k}", a, proto, b, proto, k)
+# MixUp on single backbones (exploratory): transformer against convolutional backbones, and the fill effect within arm
+for other in ("effnetmix", "resnetmix"):
+    if have(("vitmix", "grey"), (other, "grey")):
+        welch(f"vitmix-{other}.grey.rrd", "vitmix", "grey", other, "grey", "rrd")
+for arm in ("vitmix", "effnetmix", "resnetmix"):
+    if have((arm, "grey"), (arm, "black")):
+        paired(f"{arm}.grey-black.rrd", arm, "grey", arm, "black", "rrd")
+_trm = [a for a in ("stnmix", "nostnmix", "vitmix") if (a, "grey") in M]
+if _trm:
+    _g = [float(M[(a, "grey")]["rrd"].mean()) for a in _trm]
+    put("mix.tr.lo", f"{min(_g):.0f}", "derived: min mean grey RRDmax over MixUp arms with a transformer", _trm)
+    put("mix.tr.hi", f"{max(_g):.0f}", "derived: max mean grey RRDmax over MixUp arms with a transformer", _trm)
+_cnm = [a for a in ("effnetmix", "resnetmix") if (a, "grey") in M]
+if _cnm:
+    put("mix.cnn.max", f"{max(float(M[(a, 'grey')]['rrd'].mean()) for a in _cnm):.1f}",
+        "derived: max mean grey RRDmax over convolutional MixUp arms", _cnm)
 # held-out fills (exploratory): each held-out fill against the training-matched black fill, within arm
 for arm in ("full", "vit", "effnet", "resnet", "noaug", "rfill", "stnmix", "nostnmix", "rfillmix", "nostn", "shared"):
     for proto in ("white", "reflect"):
@@ -627,13 +647,13 @@ def write(name, text):
 IND_COLS = [("acc", False), ("bal", False), ("f1", False), ("mel", False), ("rrd", True), ("worst", False), ("agree", False)]
 rows = table_rows(["full", "vit", "effnet", "resnet", "cons", "noaug", "rfill"], IND_COLS)
 rows += [r"\midrule"] + table_rows(["nostn", "shared"], IND_COLS, bold=False)
-rows += [r"\midrule"] + table_rows(["stnmix", "nostnmix", "rfillmix"], IND_COLS, bold=False)
+rows += [r"\midrule"] + table_rows(["stnmix", "nostnmix", "rfillmix", "vitmix", "effnetmix", "resnetmix"], IND_COLS, bold=False)
 write("tab_indomain.tex", "\n".join([
     r"\begin{tabular}{lrrrrrrr}", r"\toprule",
     r"Arm ($n$) & Acc. & Bal.\ acc. & F1$_w$ & Mel.\ recall & RRD$_{\max}$ & Worst acc. & Agreement \\",
     r" & (\%) & (\%) & (\%) & (\%) & (\%) & (\%) & (\%) \\", r"\midrule", *rows, r"\bottomrule", r"\end{tabular}", ""]))
 
-CLIN_ARMS = ["full", "vit", "effnet", "resnet", "noaug", "stnmix", "nostnmix", "rfillmix"]
+CLIN_ARMS = ["full", "vit", "effnet", "resnet", "noaug", "stnmix", "nostnmix", "rfillmix", "vitmix", "effnetmix", "resnetmix"]
 clin_rows = []
 for a in CLIN_ARMS:
     if not all((a, p) in M for p in ("black", "grey")):
@@ -675,7 +695,7 @@ write("tab_protocols.tex", "\n".join([
     r" & nearest & nearest & bilinear & bicubic & bilinear & nearest & nearest \\", r"\midrule",
     *proto_rows(["full", "vit", "effnet", "resnet", "cons", "noaug", "rfill"]), r"\midrule",
     *proto_rows(["nostn", "shared"], bold=False), r"\midrule",
-    *proto_rows(["stnmix", "nostnmix", "rfillmix"], bold=False), r"\bottomrule", r"\end{tabular}", ""]))
+    *proto_rows(["stnmix", "nostnmix", "rfillmix", "vitmix", "effnetmix", "resnetmix"], bold=False), r"\bottomrule", r"\end{tabular}", ""]))
 
 cons_rows = []
 for arm in ("full", "cons"):

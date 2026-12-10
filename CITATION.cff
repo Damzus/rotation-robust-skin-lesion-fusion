@@ -27,8 +27,8 @@ authors:
 repository-code: >-
   https://github.com/Damzus/rotation-robust-skin-lesion-fusion
 license: MIT
-version: 2.1.0
-date-released: '2026-12-08'
+version: 2.2.0
+date-released: '2026-12-10'
 keywords:
   - dermoscopy
   - skin lesion classification

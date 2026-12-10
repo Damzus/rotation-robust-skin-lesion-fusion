@@ -1,0 +1,95 @@
+=== job bbmixeval_a starting Wed Dec  9 13:05:45 UTC 2026 ===
+Shutdown scheduled for Wed 2026-12-09 17:05:45 UTC, use 'shutdown -c' to cancel.
+python: /opt/pytorch/bin/python
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+torch 2.14.1+cu130 cuda True Tesla T4
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+transformers 4.57.6 | torchvision 0.29.2+cu132 | sklearn 1.9.1
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+pre-resized 10015 images -> /data/ham_224 (224x224 PNG)
+verify OK: 64 images x 2 pipelines bit-identical to the original JPEG path
+materialized {'train': 7009, 'val': 1002, 'test': 2004} from splits/ham_lesion_split_s0.csv under /data/ham_lesion
+lesion split: splits/ham_lesion_split_s0.csv
+custom job command:
+# Job body: STN control arms evaluation
+RUN_ARGS=""
+for rm in vitmix_s1:vit vitmix_s3:vit effnetmix_s1:effnet effnetmix_s2:effnet; do
+  r=${rm%%:*}; m=${rm##*:}
+  aws s3 cp "s3://$BUCKET/runs/$r/best.pth" "ckpt/$r.pth" --only-show-errors
+  RUN_ARGS="$RUN_ARGS --run $r=$m=ckpt/$r.pth"
+done
+# shellcheck disable=SC2086
+"$PY" scripts/eval_rotation_protocols.py --test-dir /data/ham_lesion/test \
+  --protocols mean_nearest black_nearest black_bilinear black_bicubic disk_bilinear white_nearest reflect_nearest \
+  $RUN_ARGS --out out/protocols.json
+# shellcheck disable=SC2086
+"$PY" scripts/eval_probs.py --test-dir /data/ham_lesion/test $RUN_ARGS --out out/probs.json
+"$PY" -c "import json; json.dump({k: json.load(open(f'out/{k}.json')) for k in ('protocols', 'probs')}, open('out/metrics.json','w'), indent=1); print('merged')"
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+Matplotlib is building the font cache; this may take a moment.
+test: 2004 images, 24 angles, protocols ['mean_nearest', 'black_nearest', 'black_bilinear', 'black_bicubic', 'disk_bilinear', 'white_nearest', 'reflect_nearest'], tta []
+Downloading: "https://github.com/lukemelas/EfficientNet-PyTorch/releases/download/1.0/efficientnet-b0-355c32eb.pth" to /root/.cache/torch/hub/checkpoints/efficientnet-b0-355c32eb.pth
+  0%|          | 0.00/20.4M [00:00<?, ?B/s]100%|██████████| 20.4M/20.4M [00:00<00:00, 373MB/s]
+Loaded pretrained weights for efficientnet-b0
+
+== vitmix_s1 (vit) [791s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     77.94   54.10  35.78  77.66  41.56   -36.10  0.564
+   black_nearest    77.94    1.22  77.00  77.66  78.32    +0.66  0.877
+   black_bilinear   77.94   51.73  37.62  77.64  65.32   -12.33  0.764
+   black_bicubic    77.94   18.18  63.77  77.66  75.11    -2.55  0.848
+   disk_bilinear    79.79    2.19  78.04  79.27  79.07    -0.20  0.889
+   white_nearest    77.94    2.82  75.75  77.66  76.92    -0.74  0.877
+   reflect_nearest  77.94    2.62  75.90  77.66  76.84    -0.82  0.878
+Loaded pretrained weights for efficientnet-b0
+
+== vitmix_s3 (vit) [776s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     81.09   63.94  29.24  80.94  34.24   -46.70  0.457
+   black_nearest    81.09    0.37  80.79  80.94  82.30    +1.36  0.913
+   black_bilinear   81.09   68.92  25.20  80.95  48.90   -32.06  0.604
+   black_bicubic    81.09   34.22  53.34  80.94  72.47    -8.47  0.822
+   disk_bilinear    82.63    1.45  81.44  82.80  82.24    -0.56  0.919
+   white_nearest    81.09    5.54  76.60  80.94  78.63    -2.31  0.880
+   reflect_nearest  81.09    1.11  80.19  80.94  80.93    -0.01  0.912
+Loaded pretrained weights for efficientnet-b0
+
+== effnetmix_s1 (effnet) [342s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     75.25    5.50  71.11  74.88  72.61    -2.27  0.849
+   black_nearest    75.25    1.06  74.45  74.88  75.73    +0.85  0.853
+   black_bilinear   75.25    2.59  73.30  74.92  74.39    -0.53  0.793
+   black_bicubic    75.25    1.06  74.45  74.90  76.83    +1.93  0.831
+   disk_bilinear    73.80    6.56  68.96  73.87  70.01    -3.85  0.831
+   white_nearest    75.25    5.24  71.31  74.88  73.86    -1.02  0.824
+   reflect_nearest  75.25    6.17  70.61  74.88  72.21    -2.67  0.842
+Loaded pretrained weights for efficientnet-b0
+
+== effnetmix_s2 (effnet) [336s]
+   protocol          acc0  RRDmax  worst   card  obliq obl-card  agree
+   mean_nearest     74.45    6.37  69.71  74.10  70.94    -3.16  0.852
+   black_nearest    74.45    5.43  70.41  74.10  71.81    -2.29  0.851
+   black_bilinear   74.45    7.51  68.86  74.14  69.80    -4.34  0.780
+   black_bicubic    74.45    3.82  71.61  74.12  72.91    -1.20  0.822
+   disk_bilinear    72.26    9.05  65.72  71.87  66.51    -5.36  0.811
+   white_nearest    74.45    4.49  71.11  74.10  72.72    -1.38  0.835
+   reflect_nearest  74.45    7.91  68.56  74.10  70.45    -3.65  0.847
+
+wrote out/protocols.json
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+Loaded pretrained weights for efficientnet-b0
+vitmix_s1      acc  77.94  mean max-prob  64.47
+Loaded pretrained weights for efficientnet-b0
+vitmix_s3      acc  81.09  mean max-prob  65.42
+Loaded pretrained weights for efficientnet-b0
+effnetmix_s1   acc  75.15  mean max-prob  53.03
+Loaded pretrained weights for efficientnet-b0
+effnetmix_s2   acc  74.50  mean max-prob  50.35
+merged
+results uploaded to s3://<YOUR_BUCKET>/runs/bbmixeval_a
+=== job ending rc=0 Wed Dec  9 13:53:14 UTC 2026 ===
