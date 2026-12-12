@@ -114,7 +114,7 @@ def cmd_launch(a):
         if forbidden in train_args:
             sys.exit(f"{forbidden} is set by the job script; don't pass it")
     cmd_b64 = base64.b64encode(a.cmd.encode()).decode() if a.cmd else ""
-    split_csv = f"splits/ham_lesion_split_s{a.split}.csv"
+    split_csv = a.split_csv or f"splits/ham_lesion_split_s{a.split}.csv"
     if not (ROOT / split_csv).exists():
         sys.exit(f"{split_csv} missing - run scripts/make_lesion_split.py --split-seed {a.split} first")
 
@@ -165,7 +165,7 @@ def cmd_launch(a):
     print(f"launched {run_id}: {out}  ({'spot' if a.spot else 'on-demand'}, "
           f"{'RESUMING from S3 state' if resumed else 'fresh'}, hard cap {a.max_hours} h)")
     print(f"custom command: {a.cmd}" if a.cmd else f"train args: {train_args or '(defaults)'}")
-    print(f"lesion split: {split_csv}")
+    print(f"split: {split_csv}")
     print(f"log (synced every 10 min): s3://{BUCKET}/runs/{run_id}/job.log")
 
 
@@ -219,6 +219,9 @@ def main():
     p.add_argument("--volume-gb", type=int, default=None, help="Override the 60 GB root volume")
     p.add_argument("--split", type=int, default=0,
                    help="Lesion-grouped split seed: uses splits/ham_lesion_split_s<N>.csv (default 0, the paper's split)")
+    p.add_argument("--split-csv", default=None,
+                   help="Explicit split CSV under splits/ (overrides --split), e.g. splits/ham_image_split_s0.csv "
+                        "for the image-level leakage control")
     p.add_argument("--cmd", default=None,
                    help="Custom bash command run instead of training (cwd = code dir, $PY = python). "
                         "Must write out/metrics.json.")

@@ -1,0 +1,71 @@
+=== job imgleak_eval_b starting Sat Dec 12 08:45:16 UTC 2026 ===
+Shutdown scheduled for Sat 2026-12-12 10:15:16 UTC, use 'shutdown -c' to cancel.
+python: /opt/pytorch/bin/python
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+torch 2.14.1+cu130 cuda True Tesla T4
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+transformers 4.57.6 | torchvision 0.29.2+cu132 | sklearn 1.9.1
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+pre-resized 10015 images -> /data/ham_224 (224x224 PNG)
+verify OK: 64 images x 2 pipelines bit-identical to the original JPEG path
+materialized {'train': 7009, 'test': 2004, 'val': 1002} from splits/ham_image_split_s0.csv under /data/ham_lesion
+lesion split: splits/ham_image_split_s0.csv
+custom job command:
+mkdir -p ckpt_img
+aws s3 cp "s3://$BUCKET/runs/imgsplit_s2/best.pth" ckpt_img/s2.pth --only-show-errors
+aws s3 cp "s3://$BUCKET/data/HAM10000_metadata.csv" . --only-show-errors
+"$PY" scripts/eval_leakage.py --metadata HAM10000_metadata.csv --old-train /data/ham_lesion/train --old-val /data/ham_lesion/test --checkpoint s2=ckpt_img/s2.pth --out out/metrics.json
+/opt/pytorch/lib64/python3.13/site-packages/torch/cuda/__init__.py:68: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+old val: 2004 images | leaked 708 | clean 1296
+
+===== s2: ckpt_img/s2.pth =====
+checkpoint info: {'epoch': 57, 'val_acc': 88.12375249500998, 'seed': 2, 'run_name': 'skin_lesion_exp_seed2'}
+Downloading: "https://github.com/lukemelas/EfficientNet-PyTorch/releases/download/1.0/efficientnet-b0-355c32eb.pth" to /root/.cache/torch/hub/checkpoints/efficientnet-b0-355c32eb.pth
+  0%|          | 0.00/20.4M [00:00<?, ?B/s]100%|██████████| 20.4M/20.4M [00:00<00:00, 359MB/s]
+Loaded pretrained weights for efficientnet-b0
+Weighted F1: 0.8680, Precision: 0.8697, Recall: 0.8678
+ECE: 0.2329 → 0.2171 after temperature scaling (T=0.940, fitted in-sample)
+Evaluating angle 0
+Evaluating angle 15
+Evaluating angle 30
+Evaluating angle 45
+Evaluating angle 60
+Evaluating angle 75
+Evaluating angle 90
+Evaluating angle 105
+Evaluating angle 120
+Evaluating angle 135
+Evaluating angle 150
+Evaluating angle 165
+Evaluating angle 180
+Evaluating angle 195
+Evaluating angle 210
+Evaluating angle 225
+Evaluating angle 240
+Evaluating angle 255
+Evaluating angle 270
+Evaluating angle 285
+Evaluating angle 300
+Evaluating angle 315
+Evaluating angle 330
+Evaluating angle 345
+
+subset      n   acc@0   bal@0   std@0 std_mean  RRDmax  agree
+all      2004   86.78   80.59   86.78    86.47    1.27  0.924
+leaked    708   84.32   87.08   85.34    85.23    1.51  0.889
+clean    1296   88.12   74.04   84.72    84.35    1.40  0.943
+  melanoma recall @0 (leaked): 0.74
+  melanoma recall @0 (clean): 0.4794520547945205
+  gap leaked-clean acc_0           95% CI [-7.30, -0.51]
+  gap leaked-clean std_acc_0       95% CI [-2.91, +3.89]
+  gap leaked-clean balanced_acc_0  95% CI [+6.29, +20.08]
+  gap leaked-clean std_acc_mean    95% CI [-2.07, +3.81]
+  gap leaked-clean rrd_max         95% CI [-2.36, +3.00]
+
+wrote out/metrics.json
+results uploaded to s3://<YOUR_BUCKET>/runs/imgleak_eval_b
+=== job ending rc=0 Sat Dec 12 09:05:58 UTC 2026 ===

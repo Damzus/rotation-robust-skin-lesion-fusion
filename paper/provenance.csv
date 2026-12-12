@@ -16286,50 +16286,75 @@ p.ext.isic2020.grey.auc,0.004,external Welch full vs vit,,,
 p.ext.isic2020.black.auc,0.004,external Welch full vs vit,,,
 p.ext.isic2020.grey.rrd,0.17,external Welch full vs vit,,,
 p.ext.isic2020.black.rrd,0.49,external Welch full vs vit,,,
-leak.nval,"2,003",leakage_eval,,,
-leak.nleaked,791,leakage_eval,,,
-leak.nclean,"1,212",leakage_eval,,,
-leak.pct,39.5,leakage_eval,,,
-leak.1.leaked.acc,90.52,leakage_eval,,,
-leak.1.leaked.bal,93.10,leakage_eval,,,
-leak.1.leaked.std,91.53,leakage_eval,,,
-leak.1.leaked.mel,83.8,leakage_eval per_class_recall (%),,,
-leak.1.leaked.akiec,96.9,leakage_eval per_class_recall (%),,,
-leak.1.clean.acc,91.67,leakage_eval,,,
-leak.1.clean.bal,76.37,leakage_eval,,,
-leak.1.clean.std,88.14,leakage_eval,,,
-leak.1.clean.mel,53.6,leakage_eval per_class_recall (%),,,
-leak.1.clean.akiec,48.5,leakage_eval per_class_recall (%),,,
-leak.1.all.acc,91.21,leakage_eval,,,
-leak.1.all.bal,86.31,leakage_eval,,,
-leak.1.all.std,91.21,leakage_eval,,,
-leak.1.all.mel,74.4,leakage_eval per_class_recall (%),,,
-leak.1.all.akiec,72.3,leakage_eval per_class_recall (%),,,
-leak.1.ci.balanced_acc_0,"$[10.5, 24.6]$",leakage_eval bootstrap,,,
-leak.1.ci.std_acc_0,"$[0.4, 6.3]$",leakage_eval bootstrap,,,
-leak.1.ci.rrd_max,"$[-0.7, 3.5]$",leakage_eval bootstrap,,,
-leak.1.gap.bal,17,leakage_eval,,,
-leak.1.gap.std,3.4,leakage_eval,,,
-leak.42.leaked.acc,90.01,leakage_eval,,,
-leak.42.leaked.bal,92.91,leakage_eval,,,
-leak.42.leaked.std,91.30,leakage_eval,,,
-leak.42.leaked.mel,80.5,leakage_eval per_class_recall (%),,,
-leak.42.leaked.akiec,100.0,leakage_eval per_class_recall (%),,,
-leak.42.clean.acc,91.50,leakage_eval,,,
-leak.42.clean.bal,74.53,leakage_eval,,,
-leak.42.clean.std,87.98,leakage_eval,,,
-leak.42.clean.mel,58.0,leakage_eval per_class_recall (%),,,
-leak.42.clean.akiec,45.5,leakage_eval per_class_recall (%),,,
-leak.42.all.acc,90.91,leakage_eval,,,
-leak.42.all.bal,85.61,leakage_eval,,,
-leak.42.all.std,90.91,leakage_eval,,,
-leak.42.all.mel,73.5,leakage_eval per_class_recall (%),,,
-leak.42.all.akiec,72.3,leakage_eval per_class_recall (%),,,
-leak.42.ci.balanced_acc_0,"$[11.3, 26.3]$",leakage_eval bootstrap,,,
-leak.42.ci.std_acc_0,"$[0.5, 6.2]$",leakage_eval bootstrap,,,
-leak.42.ci.rrd_max,"$[-1.3, 2.5]$",leakage_eval bootstrap,,,
-leak.42.gap.bal,18,leakage_eval,,,
-leak.42.gap.std,3.3,leakage_eval,,,
+leak.nmodels,5,imgleak_eval_*,,,
+leak.ntest,"2,004",imgleak_eval_*,,,
+leak.nleaked,708,imgleak_eval_*,,,
+leak.nclean,"1,296",imgleak_eval_*,,,
+leak.pct,35.3,imgleak_eval_*,,,
+leak.cls.mel,150 of 223,image split CSV,,,
+leak.cls.bcc,48 of 103,image split CSV,,,
+leak.cls.df,14 of 23,image split CSV,,,
+leak.cls.nv,"360 of 1,342",image split CSV,,,
+leak.clean.nvpct,76,image split CSV,,,
+leak.clean.singlepct,86,image split CSV,,,
+leak.lf.singlepct,55,lesion split CSV,,,
+leak.trainles.img,"5,683",image split CSV,,,
+leak.trainles.les,"5,228",lesion split CSV,,,
+leak.all.acc.ms,86.58 $\pm$ 1.31,imgleak_eval_*,s1 s2 s3 s4 s5,train.py rotation curve,5
+leak.all.bal.ms,79.32 $\pm$ 1.29,imgleak_eval_*,s1 s2 s3 s4 s5,train.py rotation curve,5
+leak.all.std.ms,86.58 $\pm$ 1.31,imgleak_eval_*,s1 s2 s3 s4 s5,train.py rotation curve,5
+leak.all.mel.ms,66.2 $\pm$ 0.9,imgleak_eval_*,s1 s2 s3 s4 s5,train.py rotation curve,5
+leak.all.rrd.ms,1.58 $\pm$ 0.48,imgleak_eval_*,s1 s2 s3 s4 s5,train.py rotation curve,5
+leak.leaked.acc.ms,84.58 $\pm$ 2.49,imgleak_eval_*,s1 s2 s3 s4 s5,train.py rotation curve,5
+leak.leaked.bal.ms,86.36 $\pm$ 1.47,imgleak_eval_*,s1 s2 s3 s4 s5,train.py rotation curve,5
+leak.leaked.std.ms,85.94 $\pm$ 3.00,imgleak_eval_*,s1 s2 s3 s4 s5,train.py rotation curve,5
+leak.leaked.mel.ms,74.7 $\pm$ 2.8,imgleak_eval_*,s1 s2 s3 s4 s5,train.py rotation curve,5
+leak.leaked.rrd.ms,2.77 $\pm$ 1.59,imgleak_eval_*,s1 s2 s3 s4 s5,train.py rotation curve,5
+leak.clean.acc.ms,87.67 $\pm$ 0.90,imgleak_eval_*,s1 s2 s3 s4 s5,train.py rotation curve,5
+leak.clean.bal.ms,72.09 $\pm$ 1.93,imgleak_eval_*,s1 s2 s3 s4 s5,train.py rotation curve,5
+leak.clean.std.ms,84.25 $\pm$ 0.76,imgleak_eval_*,s1 s2 s3 s4 s5,train.py rotation curve,5
+leak.clean.mel.ms,48.8 $\pm$ 3.3,imgleak_eval_*,s1 s2 s3 s4 s5,train.py rotation curve,5
+leak.clean.rrd.ms,1.35 $\pm$ 0.29,imgleak_eval_*,s1 s2 s3 s4 s5,train.py rotation curve,5
+leak.gap.acc,3.1,imgleak_eval_* (leaked minus clean),s1 s2 s3 s4 s5,,5
+leak.gap.acc.ms,$-$3.1 $\pm$ 2.1,imgleak_eval_* (leaked minus clean),s1 s2 s3 s4 s5,,5
+p.leak.gap.acc,0.030,one-sample t-test over models,s1 s2 s3 s4 s5,,5
+leak.gap.acc.min,$-$6.2,imgleak_eval_*,s1 s2 s3 s4 s5,,5
+leak.gap.acc.nexcl,2,lesion bootstrap 95% CI,s1 s2 s3 s4 s5,,5
+leak.gap.acc.cilo,-9.7,lesion bootstrap 95% CI (smallest lower bound),s1 s2 s3 s4 s5,,
+leak.gap.bal,14.3,imgleak_eval_* (leaked minus clean),s1 s2 s3 s4 s5,,5
+leak.gap.bal.ms,+14.3 $\pm$ 2.2,imgleak_eval_* (leaked minus clean),s1 s2 s3 s4 s5,,5
+p.leak.gap.bal,<0.001,one-sample t-test over models,s1 s2 s3 s4 s5,,5
+leak.gap.bal.min,+12.4,imgleak_eval_*,s1 s2 s3 s4 s5,,5
+leak.gap.bal.nexcl,5,lesion bootstrap 95% CI,s1 s2 s3 s4 s5,,5
+leak.gap.bal.cilo,5.5,lesion bootstrap 95% CI (smallest lower bound),s1 s2 s3 s4 s5,,
+leak.gap.std,1.7,imgleak_eval_* (leaked minus clean),s1 s2 s3 s4 s5,,5
+leak.gap.std.ms,+1.7 $\pm$ 2.9,imgleak_eval_* (leaked minus clean),s1 s2 s3 s4 s5,,5
+p.leak.gap.std,0.26,one-sample t-test over models,s1 s2 s3 s4 s5,,5
+leak.gap.std.min,$-$2.8,imgleak_eval_*,s1 s2 s3 s4 s5,,5
+leak.gap.std.nexcl,1,lesion bootstrap 95% CI,s1 s2 s3 s4 s5,,5
+leak.gap.std.cilo,-6.4,lesion bootstrap 95% CI (smallest lower bound),s1 s2 s3 s4 s5,,
+leak.gap.mel,25.9,imgleak_eval_* (leaked minus clean),s1 s2 s3 s4 s5,,5
+leak.gap.mel.ms,+25.9 $\pm$ 6.0,imgleak_eval_* (leaked minus clean),s1 s2 s3 s4 s5,,5
+p.leak.gap.mel,<0.001,one-sample t-test over models,s1 s2 s3 s4 s5,,5
+leak.gap.mel.min,+17.9,imgleak_eval_*,s1 s2 s3 s4 s5,,5
+leak.gap.rrd,1.4,imgleak_eval_* (leaked minus clean),s1 s2 s3 s4 s5,,5
+leak.gap.rrd.ms,+1.4 $\pm$ 1.8,imgleak_eval_* (leaked minus clean),s1 s2 s3 s4 s5,,5
+p.leak.gap.rrd,0.15,one-sample t-test over models,s1 s2 s3 s4 s5,,5
+leak.gap.rrd.min,$-$0.9,imgleak_eval_*,s1 s2 s3 s4 s5,,5
+leak.gap.rrd.nexcl,1,lesion bootstrap 95% CI,s1 s2 s3 s4 s5,,5
+leak.gap.rrd.cilo,-2.9,lesion bootstrap 95% CI (smallest lower bound),s1 s2 s3 s4 s5,,
+leak.split.acc,4.6,image-level all minus full/grey,s1 s2 s3 s4 s5 full_s1_tf4 full_s2 full_s3 full_s4 full_s5,,
+leak.split.acc.r0,5,image-level all minus full/grey,,,
+p.leak.split.acc,<0.001,Welch image-level vs lesion-grouped,,,5+5
+leak.sp.acc,1.3,full split 0 vs split 1,,,
+leak.split.bal,11.6,image-level all minus full/grey,s1 s2 s3 s4 s5 full_s1_tf4 full_s2 full_s3 full_s4 full_s5,,
+leak.split.bal.r0,12,image-level all minus full/grey,,,
+p.leak.split.bal,<0.001,Welch image-level vs lesion-grouped,,,5+5
+leak.sp.bal,2.7,full split 0 vs split 1,,,
+leak.split.mel,16.0,image-level all minus full/grey,s1 s2 s3 s4 s5 full_s1_tf4 full_s2 full_s3 full_s4 full_s5,,
+leak.split.mel.r0,16,image-level all minus full/grey,,,
+p.leak.split.mel,0.003,Welch image-level vs lesion-grouped,,,5+5
+leak.sp.mel,0.2,full split 0 vs split 1,,,
 ctl.nmulti,901,split CSV,,,
 ctl.ntest,"2,004",split CSV,,,
 ctl.pctmulti,45,split CSV,,,
@@ -16469,8 +16494,6 @@ ctl.shared.balm,65.1,protocol_preds,,,
 ctl.shared.bals,75.8,protocol_preds,,,
 ctl.order.same,77,"order check, full model",,,
 ctl.order.ctrl,62,"order check, full model",,,
-ctl.adj.1.bal,26,derived: leak gap + control deficit (full arm),,,
-ctl.adj.42.bal,28,derived: leak gap + control deficit (full arm),,,
 prob.effnetmix.auc,0.867,probs_*/out (unrotated softmax),,,3
 prob.effnetmix.auc.ms,0.867 $\pm$ 0.017,probs_*/out,,,3
 prob.effnetmix.sens90,64.4,probs_*/out (unrotated softmax),,,3

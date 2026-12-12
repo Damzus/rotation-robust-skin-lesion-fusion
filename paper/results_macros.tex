@@ -1136,8 +1136,6 @@
 \expandafter\def\csname res@cost.vit.params\endcsname{86.33}
 \expandafter\def\csname res@cost.vit.params.r1\endcsname{86.3}
 \expandafter\def\csname res@cost.vit.thr\endcsname{470}
-\expandafter\def\csname res@ctl.adj.1.bal\endcsname{26}
-\expandafter\def\csname res@ctl.adj.42.bal\endcsname{28}
 \expandafter\def\csname res@ctl.all.acc\endcsname{22.2}
 \expandafter\def\csname res@ctl.all.acc.hi\endcsname{29}
 \expandafter\def\csname res@ctl.all.acc.lo\endcsname{17}
@@ -4543,50 +4541,67 @@
 \expandafter\def\csname res@full.white.worst.r0\endcsname{80}
 \expandafter\def\csname res@full.white.worst.r1\endcsname{80.4}
 \expandafter\def\csname res@full.white.worst.sd\endcsname{0.34}
-\expandafter\def\csname res@leak.1.all.acc\endcsname{91.21}
-\expandafter\def\csname res@leak.1.all.akiec\endcsname{72.3}
-\expandafter\def\csname res@leak.1.all.bal\endcsname{86.31}
-\expandafter\def\csname res@leak.1.all.mel\endcsname{74.4}
-\expandafter\def\csname res@leak.1.all.std\endcsname{91.21}
-\expandafter\def\csname res@leak.1.ci.balanced_acc_0\endcsname{$[10.5, 24.6]$}
-\expandafter\def\csname res@leak.1.ci.rrd_max\endcsname{$[-0.7, 3.5]$}
-\expandafter\def\csname res@leak.1.ci.std_acc_0\endcsname{$[0.4, 6.3]$}
-\expandafter\def\csname res@leak.1.clean.acc\endcsname{91.67}
-\expandafter\def\csname res@leak.1.clean.akiec\endcsname{48.5}
-\expandafter\def\csname res@leak.1.clean.bal\endcsname{76.37}
-\expandafter\def\csname res@leak.1.clean.mel\endcsname{53.6}
-\expandafter\def\csname res@leak.1.clean.std\endcsname{88.14}
-\expandafter\def\csname res@leak.1.gap.bal\endcsname{17}
-\expandafter\def\csname res@leak.1.gap.std\endcsname{3.4}
-\expandafter\def\csname res@leak.1.leaked.acc\endcsname{90.52}
-\expandafter\def\csname res@leak.1.leaked.akiec\endcsname{96.9}
-\expandafter\def\csname res@leak.1.leaked.bal\endcsname{93.10}
-\expandafter\def\csname res@leak.1.leaked.mel\endcsname{83.8}
-\expandafter\def\csname res@leak.1.leaked.std\endcsname{91.53}
-\expandafter\def\csname res@leak.42.all.acc\endcsname{90.91}
-\expandafter\def\csname res@leak.42.all.akiec\endcsname{72.3}
-\expandafter\def\csname res@leak.42.all.bal\endcsname{85.61}
-\expandafter\def\csname res@leak.42.all.mel\endcsname{73.5}
-\expandafter\def\csname res@leak.42.all.std\endcsname{90.91}
-\expandafter\def\csname res@leak.42.ci.balanced_acc_0\endcsname{$[11.3, 26.3]$}
-\expandafter\def\csname res@leak.42.ci.rrd_max\endcsname{$[-1.3, 2.5]$}
-\expandafter\def\csname res@leak.42.ci.std_acc_0\endcsname{$[0.5, 6.2]$}
-\expandafter\def\csname res@leak.42.clean.acc\endcsname{91.50}
-\expandafter\def\csname res@leak.42.clean.akiec\endcsname{45.5}
-\expandafter\def\csname res@leak.42.clean.bal\endcsname{74.53}
-\expandafter\def\csname res@leak.42.clean.mel\endcsname{58.0}
-\expandafter\def\csname res@leak.42.clean.std\endcsname{87.98}
-\expandafter\def\csname res@leak.42.gap.bal\endcsname{18}
-\expandafter\def\csname res@leak.42.gap.std\endcsname{3.3}
-\expandafter\def\csname res@leak.42.leaked.acc\endcsname{90.01}
-\expandafter\def\csname res@leak.42.leaked.akiec\endcsname{100.0}
-\expandafter\def\csname res@leak.42.leaked.bal\endcsname{92.91}
-\expandafter\def\csname res@leak.42.leaked.mel\endcsname{80.5}
-\expandafter\def\csname res@leak.42.leaked.std\endcsname{91.30}
-\expandafter\def\csname res@leak.nclean\endcsname{1,212}
-\expandafter\def\csname res@leak.nleaked\endcsname{791}
-\expandafter\def\csname res@leak.nval\endcsname{2,003}
-\expandafter\def\csname res@leak.pct\endcsname{39.5}
+\expandafter\def\csname res@leak.all.acc.ms\endcsname{86.58 $\pm$ 1.31}
+\expandafter\def\csname res@leak.all.bal.ms\endcsname{79.32 $\pm$ 1.29}
+\expandafter\def\csname res@leak.all.mel.ms\endcsname{66.2 $\pm$ 0.9}
+\expandafter\def\csname res@leak.all.rrd.ms\endcsname{1.58 $\pm$ 0.48}
+\expandafter\def\csname res@leak.all.std.ms\endcsname{86.58 $\pm$ 1.31}
+\expandafter\def\csname res@leak.clean.acc.ms\endcsname{87.67 $\pm$ 0.90}
+\expandafter\def\csname res@leak.clean.bal.ms\endcsname{72.09 $\pm$ 1.93}
+\expandafter\def\csname res@leak.clean.mel.ms\endcsname{48.8 $\pm$ 3.3}
+\expandafter\def\csname res@leak.clean.nvpct\endcsname{76}
+\expandafter\def\csname res@leak.clean.rrd.ms\endcsname{1.35 $\pm$ 0.29}
+\expandafter\def\csname res@leak.clean.singlepct\endcsname{86}
+\expandafter\def\csname res@leak.clean.std.ms\endcsname{84.25 $\pm$ 0.76}
+\expandafter\def\csname res@leak.cls.bcc\endcsname{48 of 103}
+\expandafter\def\csname res@leak.cls.df\endcsname{14 of 23}
+\expandafter\def\csname res@leak.cls.mel\endcsname{150 of 223}
+\expandafter\def\csname res@leak.cls.nv\endcsname{360 of 1,342}
+\expandafter\def\csname res@leak.gap.acc\endcsname{3.1}
+\expandafter\def\csname res@leak.gap.acc.cilo\endcsname{\ensuremath{-}9.7}
+\expandafter\def\csname res@leak.gap.acc.min\endcsname{$-$6.2}
+\expandafter\def\csname res@leak.gap.acc.ms\endcsname{$-$3.1 $\pm$ 2.1}
+\expandafter\def\csname res@leak.gap.acc.nexcl\endcsname{2}
+\expandafter\def\csname res@leak.gap.bal\endcsname{14.3}
+\expandafter\def\csname res@leak.gap.bal.cilo\endcsname{5.5}
+\expandafter\def\csname res@leak.gap.bal.min\endcsname{+12.4}
+\expandafter\def\csname res@leak.gap.bal.ms\endcsname{+14.3 $\pm$ 2.2}
+\expandafter\def\csname res@leak.gap.bal.nexcl\endcsname{5}
+\expandafter\def\csname res@leak.gap.mel\endcsname{25.9}
+\expandafter\def\csname res@leak.gap.mel.min\endcsname{+17.9}
+\expandafter\def\csname res@leak.gap.mel.ms\endcsname{+25.9 $\pm$ 6.0}
+\expandafter\def\csname res@leak.gap.rrd\endcsname{1.4}
+\expandafter\def\csname res@leak.gap.rrd.cilo\endcsname{\ensuremath{-}2.9}
+\expandafter\def\csname res@leak.gap.rrd.min\endcsname{$-$0.9}
+\expandafter\def\csname res@leak.gap.rrd.ms\endcsname{+1.4 $\pm$ 1.8}
+\expandafter\def\csname res@leak.gap.rrd.nexcl\endcsname{1}
+\expandafter\def\csname res@leak.gap.std\endcsname{1.7}
+\expandafter\def\csname res@leak.gap.std.cilo\endcsname{\ensuremath{-}6.4}
+\expandafter\def\csname res@leak.gap.std.min\endcsname{$-$2.8}
+\expandafter\def\csname res@leak.gap.std.ms\endcsname{+1.7 $\pm$ 2.9}
+\expandafter\def\csname res@leak.gap.std.nexcl\endcsname{1}
+\expandafter\def\csname res@leak.leaked.acc.ms\endcsname{84.58 $\pm$ 2.49}
+\expandafter\def\csname res@leak.leaked.bal.ms\endcsname{86.36 $\pm$ 1.47}
+\expandafter\def\csname res@leak.leaked.mel.ms\endcsname{74.7 $\pm$ 2.8}
+\expandafter\def\csname res@leak.leaked.rrd.ms\endcsname{2.77 $\pm$ 1.59}
+\expandafter\def\csname res@leak.leaked.std.ms\endcsname{85.94 $\pm$ 3.00}
+\expandafter\def\csname res@leak.lf.singlepct\endcsname{55}
+\expandafter\def\csname res@leak.nclean\endcsname{1,296}
+\expandafter\def\csname res@leak.nleaked\endcsname{708}
+\expandafter\def\csname res@leak.nmodels\endcsname{5}
+\expandafter\def\csname res@leak.ntest\endcsname{2,004}
+\expandafter\def\csname res@leak.pct\endcsname{35.3}
+\expandafter\def\csname res@leak.sp.acc\endcsname{1.3}
+\expandafter\def\csname res@leak.sp.bal\endcsname{2.7}
+\expandafter\def\csname res@leak.sp.mel\endcsname{0.2}
+\expandafter\def\csname res@leak.split.acc\endcsname{4.6}
+\expandafter\def\csname res@leak.split.acc.r0\endcsname{5}
+\expandafter\def\csname res@leak.split.bal\endcsname{11.6}
+\expandafter\def\csname res@leak.split.bal.r0\endcsname{12}
+\expandafter\def\csname res@leak.split.mel\endcsname{16.0}
+\expandafter\def\csname res@leak.split.mel.r0\endcsname{16}
+\expandafter\def\csname res@leak.trainles.img\endcsname{5,683}
+\expandafter\def\csname res@leak.trainles.les\endcsname{5,228}
 \expandafter\def\csname res@lit.code.black\endcsname{5}
 \expandafter\def\csname res@lit.code.gh.black\endcsname{4}
 \expandafter\def\csname res@lit.code.gh.n\endcsname{5}
@@ -7441,6 +7456,14 @@
 \expandafter\def\csname res@p.full.tta-single.worst\endcsname{0.005}
 \expandafter\def\csname res@p.full.white-black.agree\endcsname{0.093}
 \expandafter\def\csname res@p.full.white-black.rrd\endcsname{0.029}
+\expandafter\def\csname res@p.leak.gap.acc\endcsname{0.030}
+\expandafter\def\csname res@p.leak.gap.bal\endcsname{<0.001}
+\expandafter\def\csname res@p.leak.gap.mel\endcsname{<0.001}
+\expandafter\def\csname res@p.leak.gap.rrd\endcsname{0.15}
+\expandafter\def\csname res@p.leak.gap.std\endcsname{0.26}
+\expandafter\def\csname res@p.leak.split.acc\endcsname{<0.001}
+\expandafter\def\csname res@p.leak.split.bal\endcsname{<0.001}
+\expandafter\def\csname res@p.leak.split.mel\endcsname{0.003}
 \expandafter\def\csname res@p.noaug-full.acc\endcsname{0.19}
 \expandafter\def\csname res@p.noaug-full.agree\endcsname{<0.001}
 \expandafter\def\csname res@p.noaug-full.bal\endcsname{0.56}
@@ -7683,6 +7706,14 @@
 \expandafter\def\csname res@pe.full.tta-single.worst\endcsname{=0.005}
 \expandafter\def\csname res@pe.full.white-black.agree\endcsname{=0.093}
 \expandafter\def\csname res@pe.full.white-black.rrd\endcsname{=0.029}
+\expandafter\def\csname res@pe.leak.gap.acc\endcsname{=0.030}
+\expandafter\def\csname res@pe.leak.gap.bal\endcsname{<0.001}
+\expandafter\def\csname res@pe.leak.gap.mel\endcsname{<0.001}
+\expandafter\def\csname res@pe.leak.gap.rrd\endcsname{=0.15}
+\expandafter\def\csname res@pe.leak.gap.std\endcsname{=0.26}
+\expandafter\def\csname res@pe.leak.split.acc\endcsname{<0.001}
+\expandafter\def\csname res@pe.leak.split.bal\endcsname{<0.001}
+\expandafter\def\csname res@pe.leak.split.mel\endcsname{=0.003}
 \expandafter\def\csname res@pe.noaug-full.acc\endcsname{=0.19}
 \expandafter\def\csname res@pe.noaug-full.agree\endcsname{<0.001}
 \expandafter\def\csname res@pe.noaug-full.bal\endcsname{=0.56}

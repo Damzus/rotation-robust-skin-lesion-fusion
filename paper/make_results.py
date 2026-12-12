@@ -6,7 +6,7 @@ Single source of truth:
     from that script so they cannot drift)
   * calibration                      -> aws_results/<run>/metrics.json   ("clean" block, training-time test eval)
   * external zero-shot               -> aws_results/external_*/metrics.json
-  * lesion-leakage audit             -> aws_results/leakage_eval/metrics.json
+  * lesion-leakage audit             -> aws_results/imgleak_eval_*/metrics.json (image-level split)
   * corner attention                 -> aws_results/corner_*/metrics.json
   * inference cost                   -> aws_results/figures_cost2/metrics.json
 
@@ -408,28 +408,75 @@ for ds in ("isic2019", "isic2020"):
                 put(f"p.ext.{ds}.{pn}.{k}", fp(stats.ttest_ind(x, y, equal_var=False).pvalue), "external Welch full vs vit")
 
 # ---------------------------------------------------------------- leakage audit
-L = json.load(open(os.path.join(AWS, "leakage_eval", "metrics.json")))
-put("leak.nval", f"{L['n_val']:,}", "leakage_eval")
-put("leak.nleaked", f"{L['n_leaked']}", "leakage_eval")
-put("leak.nclean", f"{L['n_clean']:,}", "leakage_eval")
-put("leak.pct", f"{100 * L['n_leaked'] / L['n_val']:.1f}", "leakage_eval")
-for mk, seed in (("seed1", "1"), ("seed42", "42")):
-    m = L["models"][mk]
-    for sub in ("leaked", "clean", "all"):
-        s = m["subsets"][sub]
-        put(f"leak.{seed}.{sub}.acc", f"{s['acc_0']:.2f}", "leakage_eval")
-        put(f"leak.{seed}.{sub}.bal", f"{s['balanced_acc_0']:.2f}", "leakage_eval")
-        put(f"leak.{seed}.{sub}.std", f"{s['std_acc_0']:.2f}", "leakage_eval")
-        pcr = s["per_angle"]["0"]["per_class_recall"]
-        for c in ("mel", "akiec"):
-            put(f"leak.{seed}.{sub}.{c}", f"{100 * pcr[CLASSES.index(c)]:.1f}", "leakage_eval per_class_recall (%)")
-    ci = m["gap_leaked_minus_clean_ci95"]
-    for k in ("balanced_acc_0", "std_acc_0", "rrd_max"):
-        put(f"leak.{seed}.ci.{k}", f"$[{ci[k]['lo']:.1f}, {ci[k]['hi']:.1f}]$", "leakage_eval bootstrap")
-    gap = m["subsets"]["leaked"]["balanced_acc_0"] - m["subsets"]["clean"]["balanced_acc_0"]
-    put(f"leak.{seed}.gap.bal", f"{gap:.0f}", "leakage_eval")
-    gs = m["subsets"]["leaked"]["std_acc_0"] - m["subsets"]["clean"]["std_acc_0"]
-    put(f"leak.{seed}.gap.std", f"{gs:.1f}", "leakage_eval")
+# The full model retrained (seeds 1-5, current code) on an image-level, class-stratified split with the
+# partition sizes of the lesion-grouped split (splits/ham_image_split_s0.csv), evaluated by
+# scripts/eval_leakage.py on its test set, which is divided into leaked and clean images.
+import pandas as pd  # noqa: E402
+
+LK = {}
+for f in sorted(glob.glob(os.path.join(AWS, "imgleak_eval_*", "metrics.json"))):
+    d = json.load(open(f))
+    assert d["n_val"] == 2004, f"unexpected test size in {f}"
+    LK.update(d["models"])
+LK = {k: LK[k] for k in sorted(LK)}
+LK_FIRST = json.load(open(sorted(glob.glob(os.path.join(AWS, "imgleak_eval_*", "metrics.json")))[0]))
+put("leak.nmodels", str(len(LK)), "imgleak_eval_*")
+put("leak.ntest", f"{LK_FIRST['n_val']:,}", "imgleak_eval_*")
+put("leak.nleaked", f"{LK_FIRST['n_leaked']}", "imgleak_eval_*")
+put("leak.nclean", f"{LK_FIRST['n_clean']:,}", "imgleak_eval_*")
+put("leak.pct", f"{100 * LK_FIRST['n_leaked'] / LK_FIRST['n_val']:.1f}", "imgleak_eval_*")
+
+_IM = pd.read_csv(os.path.normpath(os.path.join(AWS, "..", "splits", "ham_image_split_s0.csv")))
+_LE = pd.read_csv(os.path.normpath(os.path.join(AWS, "..", "splits", "ham_lesion_split_s0.csv")))
+_nimg = _IM.groupby("lesion_id").image_id.count()
+_it = _IM[_IM.split == "test"].copy()
+_it["leak"] = _it.lesion_id.isin(set(_IM[_IM.split == "train"].lesion_id))
+assert int(_it.leak.sum()) == LK_FIRST["n_leaked"], "leaked count differs between split CSV and evaluation"
+for c in ("mel", "bcc", "df", "nv"):
+    put(f"leak.cls.{c}", f"{int(_it[_it.dx == c].leak.sum()):,} of {int((_it.dx == c).sum()):,}", "image split CSV")
+_cl = _it[~_it.leak]
+put("leak.clean.nvpct", f"{100 * (_cl.dx == 'nv').mean():.0f}", "image split CSV")
+put("leak.clean.singlepct", f"{100 * (_cl.lesion_id.map(_nimg) == 1).mean():.0f}", "image split CSV")
+put("leak.lf.singlepct", f"{100 * (_LE[_LE.split == 'test'].lesion_id.map(_nimg) == 1).mean():.0f}", "lesion split CSV")
+put("leak.trainles.img", f"{_IM[_IM.split == 'train'].lesion_id.nunique():,}", "image split CSV")
+put("leak.trainles.les", f"{_LE[_LE.split == 'train'].lesion_id.nunique():,}", "lesion split CSV")
+
+
+def _lk(sub, k):
+    if k == "mel":
+        return np.array([100 * m["subsets"][sub]["per_angle"]["0"]["per_class_recall"][MEL] for m in LK.values()])
+    key = {"acc": "acc_0", "bal": "balanced_acc_0", "std": "std_acc_0", "rrd": "rrd_max"}[k]
+    return np.array([m["subsets"][sub][key] for m in LK.values()])
+
+
+def _sgn(v, d):
+    return ("+" if v >= 0 else "$-$") + f"{abs(v):.{d}f}"
+
+
+DEC = {"acc": 2, "bal": 2, "std": 2, "mel": 1, "rrd": 2}
+for sub in ("all", "leaked", "clean"):
+    for k in DEC:
+        v = _lk(sub, k)
+        put(f"leak.{sub}.{k}.ms", f"{v.mean():.{DEC[k]}f} $\\pm$ {v.std(ddof=1):.{DEC[k]}f}", "imgleak_eval_*", list(LK), "train.py rotation curve", len(v))
+for k in DEC:
+    g = _lk("leaked", k) - _lk("clean", k)
+    put(f"leak.gap.{k}", f"{abs(g.mean()):.1f}", "imgleak_eval_* (leaked minus clean)", list(LK), n=len(g))
+    put(f"leak.gap.{k}.ms", f"{_sgn(g.mean(), 1)} $\\pm$ {g.std(ddof=1):.1f}", "imgleak_eval_* (leaked minus clean)", list(LK), n=len(g))
+    put(f"p.leak.gap.{k}", fp(stats.ttest_1samp(g, 0).pvalue), "one-sample t-test over models", list(LK), n=len(g))
+    put(f"leak.gap.{k}.min", _sgn(g.min(), 1), "imgleak_eval_*", list(LK), n=len(g))
+    if k != "mel":
+        key = {"acc": "acc_0", "bal": "balanced_acc_0", "std": "std_acc_0", "rrd": "rrd_max"}[k]
+        ci = [m["gap_leaked_minus_clean_ci95"][key] for m in LK.values()]
+        put(f"leak.gap.{k}.nexcl", str(sum(c["lo"] > 0 or c["hi"] < 0 for c in ci)), "lesion bootstrap 95% CI", list(LK), n=len(ci))
+        put(f"leak.gap.{k}.cilo", f"{min(c['lo'] for c in ci):.1f}", "lesion bootstrap 95% CI (smallest lower bound)", list(LK))
+# image-level split against the lesion-grouped split (same model, code and partition sizes; unrotated test images)
+for k in ("acc", "bal", "mel"):
+    x, y = _lk("all", k), M[("full", "grey")][k]
+    put(f"leak.split.{k}", f"{x.mean() - y.mean():.1f}", "image-level all minus full/grey", list(LK) + M[("full", "grey")]["_runs"])
+    put(f"leak.split.{k}.r0", f"{x.mean() - y.mean():.0f}", "image-level all minus full/grey")
+    put(f"p.leak.split.{k}", fp(stats.ttest_ind(x, y, equal_var=False).pvalue), "Welch image-level vs lesion-grouped", n=f"{len(x)}+{len(y)}")
+    if ("spfull", "grey") in M:   # split-to-split variation of the lesion-grouped split, for scale
+        put(f"leak.sp.{k}", f"{abs(M[('full', 'grey')][k].mean() - M[('spfull', 'grey')][k].mean()):.1f}", "full split 0 vs split 1")
 
 # Negative control for the leakage audit: on the leak-free test set no image is leaked, so any
 # gap between images of multi-image and single-image lesions reflects the lesions themselves.
@@ -498,12 +545,6 @@ for arm in CTL:
     put(f"ctl.{arm}.bals", f"{np.mean(CTL[arm]['bals']):.1f}", "protocol_preds")
 put("ctl.order.same", f"{100 * np.mean(_same):.0f}", "order check, full model")
 put("ctl.order.ctrl", f"{100 * np.mean(_ctrl):.0f}", "order check, full model")
-# leakage effect relative to the control: observed leaked-minus-clean gap plus the expected multi-image deficit
-for seed in ("1", "42"):
-    m = L["models"][{"1": "seed1", "42": "seed42"}[seed]]["subsets"]
-    obs = m["leaked"]["balanced_acc_0"] - m["clean"]["balanced_acc_0"]
-    put(f"ctl.adj.{seed}.bal", f"{obs + float(np.mean(-np.array(CTL['full']['bal']))):.0f}", "derived: leak gap + control deficit (full arm)")
-
 # ---------------------------------------------------------------- threshold-free melanoma metrics (unrotated softmax)
 from sklearn.metrics import roc_auc_score, roc_curve  # noqa: E402
 

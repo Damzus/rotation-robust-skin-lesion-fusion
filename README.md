@@ -21,7 +21,7 @@ paper's results can be checked without retraining any model.
 
 | Path | What it holds |
 |---|---|
-| [`splits/`](splits/) | Lesion-grouped HAM10000 splits (`image_id, lesion_id, dx, split`); seed 0 is the main split, seed 1 the second split |
+| [`splits/`](splits/) | Lesion-grouped HAM10000 splits (`image_id, lesion_id, dx, split`); seed 0 is the main split, seed 1 the second split; `ham_image_split_s0.csv` is the image-level split of the leakage audit (same partition sizes, built by `scripts/make_image_split.py`) |
 | [`scripts/make_lesion_split.py`](scripts/make_lesion_split.py) | Builds the lesion-grouped split and the ImageFolder layout used for training |
 | [`models/`](models/), [`utils/`](utils/), [`scripts/train.py`](scripts/train.py) | Gated EfficientNet-B0 + ViT-B/16 fusion model, baselines and training (including randomised corner fill, `utils/transforms.py`) |
 | [`scripts/eval_rotation_protocols.py`](scripts/eval_rotation_protocols.py) | Rotation test under the five protocols (grey/mean fill with nearest-neighbour sampling, black with nearest, bilinear and bicubic, disk mask) and the two held-out fills (white, reflection) |
