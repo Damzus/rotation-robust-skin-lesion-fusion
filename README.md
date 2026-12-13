@@ -1,8 +1,7 @@
-# Lesion Leakage, Corner Fill and Shortcut Cues
+# How Evaluation Choices Distort Rotation-Robustness Claims in Dermoscopic Classification
 
 Code, splits, coding tables and stored predictions for the manuscript
-*Lesion Leakage, Corner Fill and Shortcut Cues: A Leak-Free Re-Evaluation of Rotation
-Robustness in Hybrid CNN–Transformer Dermoscopic Classifiers*
+*How Evaluation Choices Distort Rotation-Robustness Claims in Dermoscopic Classification: Lesion Leakage, Corner Fill and Shortcut Cues*
 (S. S. Nand, D. Kumar, R. Nand — The University of the South Pacific). The manuscript is
 under review.
 

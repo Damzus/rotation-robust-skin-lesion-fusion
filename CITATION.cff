@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 title: >-
-  Lesion Leakage, Corner Fill and Shortcut Cues: A Leak-Free
-  Re-Evaluation of Rotation Robustness in Hybrid CNN-Transformer
-  Dermoscopic Classifiers (code, splits and stored predictions)
+  How Evaluation Choices Distort Rotation-Robustness Claims in
+  Dermoscopic Classification: Lesion Leakage, Corner Fill and Shortcut
+  Cues (code, splits and stored predictions)
 message: >-
   If you use this software, please cite both the software and the
   associated manuscript.
@@ -27,7 +27,7 @@ authors:
 repository-code: >-
   https://github.com/Damzus/rotation-robust-skin-lesion-fusion
 license: MIT
-version: 2.3.0
+version: 2.3.1
 date-released: '2026-12-13'
 keywords:
   - dermoscopy
